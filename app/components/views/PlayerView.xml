@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PlayerView" extends="BaseView">
+    <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="pkg:/source/party.brs" />
+    <script type="text/brightscript" uri="PlayerParty.brs" />
+    <script type="text/brightscript" uri="PlayerView.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x000000FF" />
+        <Video id="video" width="1920" height="1080" notificationInterval="1" enableUI="false" />
+        <Group id="controls" opacity="0">
+            <Poster id="veil" uri="pkg:/images/shade_player.png" width="1920" height="1080" blendColor="0x000000FF" />
+            <Label id="title" translation="[96,54]" width="1500" color="0xFFFFFFFF" height="78" vertAlign="bottom"><Font role="font" uri="pkg:/fonts/display.ttf" size="54" /></Label>
+            <Label id="episode" translation="[96,144]" width="1500" color="0xFFFFFFB3" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label id="partyLine" translation="[1104,54]" width="720" color="0xFFFFFFB3" height="78" vertAlign="bottom" horizAlign="right"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Poster id="rail" uri="pkg:/images/barra.9.png" translation="[97,852]" width="1726" height="10" blendColor="0xFFFFFF57" />
+            <Poster id="fill" uri="pkg:/images/barra.9.png" translation="[97,852]" width="10" height="10" />
+            <Poster id="knob" uri="pkg:/images/ponto.png" width="48" height="48" scale="[0.54,0.54]" />
+            <Label id="now" translation="[97,789]" width="360" color="0xFFFFFFFF" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label id="total" translation="[1103,789]" width="720" color="0xFFFFFFB3" horizAlign="right"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Group id="buttons" translation="[0,906]" />
+            <Label id="liveTip" translation="[432,930]" width="1152" color="0xFFFFFFB3" horizAlign="center" text="Com os controles fechados, cima e baixo trocam de canal" visible="false"><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+            <Label id="tip" translation="[0,1005]" width="420" color="0xFFFFFFFF" horizAlign="center"><Font role="font" uri="pkg:/fonts/strong.ttf" size="27" /></Label>
+        </Group>
+        <Espera id="wait" visible="false" translation="[960,510]" />
+        <Group id="partyNote" translation="[1104,150]" opacity="0">
+            <Poster uri="pkg:/images/cartao.9.png" width="720" height="84" blendColor="0x2D2F34FF" />
+            <Label id="partyText" translation="[30,0]" width="660" height="84" color="0xFFFFFFFF" vertAlign="center" />
+        </Group>
+        <Group id="skip" translation="[1488,660]" opacity="0">
+            <Poster id="skipBack" uri="pkg:/images/cartao.9.png" width="336" height="84" />
+            <Poster id="skipIcon" uri="pkg:/images/ic_proximo.png" translation="[27,21]" width="42" height="42" />
+            <Label id="skipText" translation="[84,0]" width="0" height="84" vertAlign="center"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+        </Group>
+        <Group id="upNext" translation="[1296,612]" visible="false">
+            <Poster id="nextBack" uri="pkg:/images/cartao.9.png" width="528" height="126" />
+            <Poster id="nextIcon" uri="pkg:/images/ic_proximo.png" translation="[30,39]" width="48" height="48" />
+            <Label id="nextName" translation="[102,21]" width="402" text="Próximo episódio"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label id="nextTitle" translation="[102,69]" width="402" ><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+        </Group>
+        <Group id="drawer" translation="[1920,0]">
+            <Rectangle id="drawerBack" width="720" height="1080" />
+            <Label id="drawerTitle" translation="[60,54]" width="600" color="0xFFFFFFFF" text="Áudio e legendas"><Font role="font" uri="pkg:/fonts/display.ttf" size="54" /></Label>
+            <MarkupGrid id="tracks" numColumns="1" translation="[60,162]" itemComponentName="ListItem" itemSize="[600,84]" itemSpacing="[0,12]" numRows="7" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        </Group>
+        <Group id="episodesDrawer" translation="[1920,0]">
+            <Rectangle width="864" height="1080" color="0x15171CFF" />
+            <Label translation="[60,54]" width="744" color="0xFFFFFFFF" text="Episódios"><Font role="font" uri="pkg:/fonts/display.ttf" size="54" /></Label>
+            <Label id="seasonName" translation="[60,141]" width="744" color="0xFFFFFFB3" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label id="drawerTip" translation="[504,141]" width="300" color="0xFFFFFFB3" horizAlign="right" text="Voltar fecha"><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+            <MarkupList id="episodeList" translation="[48,210]" itemComponentName="EpisodeRow" itemSize="[768,146]" itemSpacing="[0,12]" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        </Group>
+        <Carregando id="loader" visible="false" />
+        <Timer id="hideTimer" duration="4" />
+        <Timer id="seekTimer" duration="0.6" />
+        <Timer id="holdTimer" duration="0.22" repeat="true" />
+    </children>
+</component>

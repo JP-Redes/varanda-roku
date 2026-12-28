@@ -1,0 +1,19 @@
+{
+    // O endereço e a senha da TV vêm das variáveis de ambiente ROKU_HOST e ROKU_DEV_PASSWORD.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Varanda na TV",
+            "type": "brightscript",
+            "request": "launch",
+            "host": "${env:ROKU_HOST}",
+            "password": "${env:ROKU_DEV_PASSWORD}",
+            "rootDir": "${workspaceFolder}/app",
+            "files": ["**/*"],
+            "outDir": "${workspaceFolder}/out",
+            "retainDeploymentArchive": false,
+            "stopDebuggerOnAppExit": true,
+            "rendezvousTracking": true
+        }
+    ]
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AddonsView" extends="BaseView">
+    <script type="text/brightscript" uri="pkg:/source/qr.brs" />
+    <script type="text/brightscript" uri="AddonsView.brs" />
+    <children>
+        <Label translation="[96,54]" width="900" color="0xFFFFFFFF" text="Addons"><Font role="font" uri="pkg:/fonts/display.ttf" size="75" /></Label>
+        <MarkupList id="list" translation="[96,192]" itemComponentName="ListItem" itemSize="[1080,159]" itemSpacing="[0,15]" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Espera id="wait" translation="[636,480]" />
+        <Label id="status" translation="[96,549]" width="1080" color="0xFFFFFFB3" horizAlign="center" text="Carregando seus addons"><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+        <Group translation="[1236,192]">
+            <Poster uri="pkg:/images/cartao.9.png" width="588" height="810" blendColor="0x1A1D24FF" />
+            <Label translation="[42,36]" width="504" color="0xFFFFFFFF" text="Adicione pelo celular"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label translation="[42,96]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="6" text="Aponte a câmera de um celular no mesmo Wi-Fi da TV."><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+            <Rectangle id="paper" translation="[42,198]" color="0xFFFFFFFF" visible="false" />
+            <Label translation="[396,198]" width="180" color="0xFFFFFFB3" text="Código"><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+            <Label id="pin" translation="[396,237]" width="180" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label id="address" translation="[42,552]" width="504" color="0xFFFFFFD9" text="Iniciando…"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label translation="[42,618]" width="504" color="0xFFFFFFFF" text="Não abriu?"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label translation="[42,660]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="3" text="Confira se o celular e a TV estão na mesma rede Wi-Fi. Em alguns roteadores, as redes de 2,4 GHz e 5 GHz são separadas."><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+        </Group>
+    </children>
+</component>

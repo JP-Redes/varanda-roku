@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="EpisodeItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="width" type="float" onChange="onSize" />
+        <field id="height" type="float" onChange="onSize" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+        <field id="rowFocusPercent" type="float" value="1" onChange="onFocus" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="rowListHasFocus" type="boolean" onChange="onFocus" />
+        <field id="gridHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="EpisodeItem.brs" />
+    <children>
+        <Group id="body" translation="[12,18]">
+            <Rectangle id="back" color="0x212328FF" />
+            <Poster id="art" loadDisplayMode="scaleToZoom" />
+            <Poster id="strip" uri="pkg:/images/sombra.png" height="150" blendColor="0x0C0D10FF" />
+            <Group id="seen" visible="false">
+                <Poster uri="pkg:/images/disco.png" width="48" height="48" blendColor="0x0C0D10D9" />
+                <Poster uri="pkg:/images/ic_visto.png" translation="[9,9]" width="30" height="30" />
+            </Group>
+            <Poster id="track" uri="pkg:/images/barra.9.png" height="9" blendColor="0xFFFFFF59" visible="false" />
+            <Poster id="bar" uri="pkg:/images/barra.9.png" height="9" blendColor="0xFFFFFFFF" visible="false" />
+            <Poster id="corners" uri="pkg:/images/cantos.9.png" translation="[-1,-1]" blendColor="0x0C0D10FF" />
+            <Poster id="ring" uri="pkg:/images/anel.9.png" translation="[-5,-5]" opacity="0" />
+        </Group>
+        <Group id="tag" translation="[26,32]" visible="false">
+            <Poster id="tagBack" uri="pkg:/images/etiqueta.9.png" height="42" blendColor="0x0C0D10D9" />
+            <Label id="tagText" translation="[15,0]" width="0" color="0xFFFFFFFF" height="42" vertAlign="center" />
+        </Group>
+        <Label id="name" translation="[0,0]" width="0" color="0xFFFFFFFF" />
+    </children>
+</component>

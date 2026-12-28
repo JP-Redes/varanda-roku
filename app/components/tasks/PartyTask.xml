@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PartyTask" extends="ApiTask">
+    <interface>
+        <field id="order" type="assocarray" alwaysNotify="true" />
+        <field id="party" type="assocarray" alwaysNotify="true" />
+        <field id="event" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/party.brs" />
+    <script type="text/brightscript" uri="room.brs" />
+    <script type="text/brightscript" uri="PartyTask.brs" />
+</component>

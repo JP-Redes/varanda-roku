@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ServicesView" extends="BaseView">
+    <script type="text/brightscript" uri="pkg:/source/qr.brs" />
+    <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="ServicesView.brs" />
+    <children>
+        <Label translation="[96,54]" width="900" color="0xFFFFFFFF" text="Serviços"><Font role="font" uri="pkg:/fonts/display.ttf" size="75" /></Label>
+        <Label id="about" translation="[96,156]" width="1728" color="0xFFFFFFB3" text="Tudo aqui é opcional. O app Varanda Servidor, no celular ou no computador, também configura."><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+        <Label id="place" translation="[1424,87]" width="400" color="0xFFFFFFB3" horizAlign="right"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+        <MarkupGrid id="list" numColumns="1" translation="[96,222]" itemComponentName="ListItem" itemSize="[1080,84]" itemSpacing="[0,12]" numRows="6" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Group id="side" translation="[1236,222]">
+            <Poster uri="pkg:/images/cartao.9.png" width="588" height="795" blendColor="0x1A1D24FF" />
+            <Label id="sideTitle" translation="[42,36]" width="504" color="0xFFFFFFFF" wrap="true"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label id="sideText" translation="[42,144]" width="504" color="0xFFFFFFD9" wrap="true" lineSpacing="6"><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+        </Group>
+        <Group id="phone" translation="[1236,222]" visible="false">
+            <Poster uri="pkg:/images/cartao.9.png" width="588" height="795" blendColor="0x1A1D24FF" />
+            <Label id="phoneTitle" translation="[42,36]" width="504" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label translation="[42,96]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="6" text="Aponte a câmera de um celular no mesmo Wi-Fi da TV."><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+            <Rectangle id="phonePaper" translation="[42,198]" color="0xFFFFFFFF" visible="false" />
+            <Label translation="[396,198]" width="180" color="0xFFFFFFB3" text="Código"><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+            <Label id="phonePin" translation="[396,237]" width="180" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label id="phoneAddress" translation="[42,552]" width="504" color="0xFFFFFFD9" text="Iniciando…"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label translation="[42,618]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="3" text="Sem celular? Aperte OK de novo para digitar com o controle."><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+        </Group>
+        <Group id="login" translation="[1236,222]" visible="false">
+            <Poster uri="pkg:/images/cartao.9.png" width="588" height="795" blendColor="0x1A1D24FF" />
+            <Label id="loginTitle" translation="[42,36]" width="504" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label id="loginLead" translation="[42,96]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="3"><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+            <Rectangle id="loginPaper" translation="[42,183]" color="0xFFFFFFFF" />
+            <Label id="loginCode" translation="[42,558]" width="504" color="0xFFFFFFFF" />
+            <Label id="loginPage" translation="[42,660]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="3"><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+        </Group>
+        <Timer id="poll" duration="5" />
+    </children>
+</component>

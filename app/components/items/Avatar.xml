@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Avatar" extends="Group">
+    <interface>
+        <field id="size" type="float" value="210" onChange="onSize" />
+        <!-- Quanto a imagem ainda vai crescer: a foto já é carregada nesse tamanho. -->
+        <field id="zoom" type="float" value="1" onChange="onSize" />
+        <field id="color" type="string" value="#1E88E5" onChange="onColor" />
+        <field id="uri" type="string" onChange="onUri" />
+        <field id="name" type="string" onChange="onName" />
+        <field id="icon" type="string" onChange="onIcon" />
+        <!-- Redondo, cortado de verdade: o do menu fica em cima da imagem, sem cor de fundo para pintar os cantos. -->
+        <field id="round" type="boolean" value="false" onChange="onRound" />
+        <field id="level" type="float" value="0" onChange="onLevel" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="Avatar.brs" />
+    <children>
+        <Poster id="disc" uri="pkg:/images/quadro.9.png" />
+        <Label id="letter" translation="[0,0]" width="0" color="0xFFFFFFFF" horizAlign="center" vertAlign="center" />
+        <Poster id="sign" visible="false" />
+        <Poster id="photo" loadDisplayMode="scaleToZoom" visible="false" />
+        <Poster id="corners" uri="pkg:/images/quadro_cantos.9.png" blendColor="0x0C0D10FF" visible="false" />
+        <Poster id="ring" uri="pkg:/images/quadro_anel.9.png" opacity="0" />
+    </children>
+</component>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="EpisodeRow" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="width" type="float" onChange="onSize" />
+        <field id="height" type="float" onChange="onSize" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+        <field id="rowFocusPercent" type="float" value="1" onChange="onFocus" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="rowListHasFocus" type="boolean" onChange="onFocus" />
+        <field id="gridHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="EpisodeRow.brs" />
+    <children>
+        <Poster id="glow" uri="pkg:/images/cartao.9.png" opacity="0" />
+        <Rectangle id="back" translation="[12,12]" width="216" height="122" color="0x212328FF" />
+        <Poster id="art" translation="[12,12]" width="216" height="122" loadWidth="216" loadHeight="122" loadDisplayMode="scaleToZoom" />
+        <Group translation="[12,12]">
+            <Group id="seen" visible="false">
+                <Poster uri="pkg:/images/disco.png" width="48" height="48" blendColor="0x0C0D10D9" />
+                <Poster uri="pkg:/images/ic_visto.png" translation="[9,9]" width="30" height="30" />
+            </Group>
+            <Poster id="track" uri="pkg:/images/barra.9.png" height="9" blendColor="0xFFFFFF5C" visible="false" />
+            <Poster id="bar" uri="pkg:/images/barra.9.png" height="9" blendColor="0xFFFFFFFF" visible="false" />
+        </Group>
+        <Label id="name" translation="[252,12]" lineSpacing="0" width="0" color="0xFFFFFFFF" wrap="true" maxLines="2" />
+        <Label id="note" translation="[252,99]" width="0" color="0xFFFFFFB3"  />
+    </children>
+</component>

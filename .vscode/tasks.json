@@ -1,0 +1,15 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        { "label": "Verificar o código", "type": "npm", "script": "lint", "problemMatcher": [] },
+        { "label": "Testes", "type": "npm", "script": "test", "problemMatcher": [], "group": { "kind": "test", "isDefault": true } },
+        {
+            "label": "Roku Resource Monitor",
+            "type": "process",
+            "command": "${env:LOCALAPPDATA}/roku_resource_monitor/roku-resource-monitor.exe",
+            "isBackground": true,
+            "presentation": { "reveal": "never" },
+            "problemMatcher": []
+        }
+    ]
+}

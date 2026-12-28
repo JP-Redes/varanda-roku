@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PosterItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="width" type="float" onChange="onSize" />
+        <field id="height" type="float" onChange="onSize" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+        <field id="rowFocusPercent" type="float" value="1" onChange="onFocus" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="rowListHasFocus" type="boolean" onChange="onFocus" />
+        <field id="gridHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="PosterItem.brs" />
+    <children>
+        <Group id="body" translation="[12,18]">
+            <Rectangle id="back" color="0x212328FF" />
+            <Label id="name" translation="[15,15]" width="0" color="0xFFFFFFB3" wrap="true" horizAlign="center" vertAlign="center" />
+            <Poster id="art" loadDisplayMode="scaleToZoom" />
+            <Poster id="corners" uri="pkg:/images/cantos.9.png" translation="[-1,-1]" blendColor="0x0C0D10FF" />
+            <Poster id="ring" uri="pkg:/images/anel.9.png" translation="[-5,-5]" opacity="0" />
+        </Group>
+    </children>
+</component>

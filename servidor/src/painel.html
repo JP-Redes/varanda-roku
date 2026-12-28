@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="[[pt-BR]]">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<title>Varanda Servidor</title>
+<style>
+@font-face { font-family: Titulo; src: url(/letra/titulo.ttf); font-weight: 600; }
+@font-face { font-family: Varanda; src: url(/letra/texto.ttf); font-weight: 100 500; }
+@font-face { font-family: Varanda; src: url(/letra/forte.ttf); font-weight: 600 900; }
+:root { color-scheme: dark; --fundo: #0c0d10; --sup: #111318; --cartao: #212328; --botao: #2d2f34; --realce: #3a3d44; --texto: #fff; --claro: #c6c8cc; --suave: #a3a5ab; --luz: #ffb547; --erro: #ff9b8a; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--sup); color: var(--texto); font: 400 1.0625rem/1.45 Varanda, "Segoe UI", Roboto, system-ui, sans-serif; }
+main { display: flex; flex-direction: column; max-width: 34rem; min-height: 100vh; margin: 0 auto; padding: max(1.4rem, env(safe-area-inset-top)) 1.5rem 0; }
+header { display: flex; align-items: center; min-height: 2.75rem; gap: .75rem; margin-bottom: .9rem; }
+header svg { height: 1.75rem; }
+header b { font: 600 1.875rem/1 Titulo, Varanda, sans-serif; }
+header button { margin-left: auto; }
+h1, h2 { font-family: Titulo, Varanda, "Segoe UI", sans-serif; font-weight: 600; text-wrap: balance; }
+h1 { font-size: 1.95rem; line-height: 1.2; }
+h1 + p { color: var(--suave); margin-top: .25rem; font-size: 1.1875rem; line-height: 1.5; }
+h2 { font-size: 1.45rem; line-height: 1.25; margin-bottom: .65rem; }
+section { margin-top: 1.6rem; }
+.corpo { padding-bottom: 1.25rem; }
+/* O quadro: a ligação com a TV, a imagem do filme ou o símbolo. */
+.quadro { position: relative; display: grid; place-items: center; aspect-ratio: 160 / 112; margin-bottom: 1.4rem; border-radius: .625rem; background: var(--cartao); overflow: hidden; }
+.quadro .viva { width: 46%; }
+.quadro > :not([hidden]) ~ .viva { display: none; }
+.arte { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.arte img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ponte { display: grid; grid-template-columns: 1fr 22% 1fr; align-items: center; width: 100%; padding: 0 1rem; text-align: center; font-size: .97rem; color: var(--claro); }
+.ponte svg { display: block; height: 3.4rem; margin: 0 auto .6rem; fill: none; stroke: var(--suave); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ponte div { min-width: 0; }
+.ponte .fio { height: 0; border-top: 3px dashed #4a4d55; margin-bottom: 2rem; }
+.ponte span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ponte.ligada { color: #fff; }
+.ponte.ligada svg { stroke: #fff; }
+.ponte.ligada .fio { border-top: 3px solid var(--luz); animation: ligar .6s ease-out both; }
+@keyframes ligar { from { transform: scaleX(0); } }
+.topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .4rem; }
+.topo h2 { margin: 0; }
+ul { list-style: none; padding: 0; display: grid; gap: .56rem; }
+li { display: flex; align-items: center; gap: .9rem; min-height: 4.6rem; padding: .75rem 1.1rem; border-radius: .75rem; background: var(--cartao); }
+li div { flex: 1; min-width: 0; }
+li strong { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+small, .nota { color: var(--suave); font-size: .97rem; line-height: 1.4; }
+li > svg { flex: none; width: 1.7rem; fill: none; stroke: var(--suave); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+button { font: inherit; font-weight: 600; min-height: 3rem; padding: .5rem 1.25rem; border-radius: .625rem; border: 0; background: #fff; color: var(--fundo); cursor: pointer; }
+li button { min-height: 2.75rem; padding: .35rem 1.1rem; }
+button.leve { background: var(--botao); color: var(--texto); }
+button.texto { background: none; color: var(--claro); font-weight: 400; padding: 0; text-decoration: underline; text-underline-offset: .25em; }
+:focus-visible { outline: 2px solid var(--luz); outline-offset: 2px; }
+button:disabled { background: var(--botao); color: var(--suave); cursor: default; }
+button.texto:disabled { background: none; text-decoration: none; }
+.cartao { background: var(--cartao); border-radius: .75rem; }
+.video > strong { display: block; font: 600 1.45rem/1.25 Titulo, Varanda, sans-serif; overflow-wrap: anywhere; }
+.numeros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem .6rem; margin-top: 1.1rem; }
+.numeros div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.numeros dd { margin: 0; font-weight: 600; font-size: 1.2rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.numeros dt { color: var(--suave); font-size: .94rem; }
+.ritmo { display: flex; align-items: flex-end; gap: 3px; height: 3.5rem; margin-top: 1rem; }
+.ritmo i { flex: 1; height: 100%; background: var(--luz); transform: scaleY(.04); transform-origin: bottom; }
+.barra { height: .4rem; border-radius: 1rem; background: rgb(255 255 255 / .2); overflow: hidden; margin: 1rem 0 .6rem; }
+.barra i { display: block; height: 100%; width: 100%; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .4s ease-out; }
+.video button { margin-top: 1.25rem; }
+form { display: flex; gap: .6rem; margin-top: .75rem; }
+input { flex: 1; min-width: 0; min-height: 3.25rem; font: inherit; color: inherit; background: var(--cartao); border: 2px solid transparent; border-radius: .625rem; padding: 0 1rem; }
+input::placeholder { color: var(--suave); }
+form input:focus { border-color: var(--luz); outline: 0; }
+.chave { display: flex; align-items: center; padding: .9rem 1.1rem; gap: 1.1rem; cursor: pointer; }
+.chave span { flex: 1; }
+.chave strong { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.3; }
+.chave small { display: block; margin-top: .2rem; }
+.chave input { appearance: none; -webkit-appearance: none; flex: none; width: 3.25rem; min-height: 0; height: 2rem; padding: 4px; border: 0; border-radius: 1rem; display: flex; background: #4a4d55; cursor: pointer; }
+.chave input::before { content: ""; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; transition: transform .2s ease-out; }
+.chave input:checked { background: var(--luz); }
+.chave input:checked::before { background: var(--fundo); transform: translateX(1.25rem); }
+details { margin-top: .5rem; }
+summary { cursor: pointer; color: var(--claro); padding: .65rem 0; }
+#aviso { min-height: 1.45em; margin-top: .4rem; }
+[hidden] { display: none !important; }
+/* Duas telas na mesma página: o servidor e os serviços da TV. */
+nav { order: 9; position: sticky; bottom: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin: auto -.5rem 0; padding: .6rem 0 max(1rem, env(safe-area-inset-bottom)); background: var(--sup); }
+nav button { background: none; color: var(--claro); border-radius: 2rem; font-weight: 400; }
+nav button[aria-current] { background: #fff; color: var(--fundo); font-weight: 600; }
+main.servicos:not(.caido) > :not(header, nav, #servicos, #semResposta), main:not(.servicos) > #servicos { display: none; }
+/* Servidor parado: fica só o aviso. A tela, o que foi digitado e a rolagem voltam com ele. */
+main.caido > :not(header, .lado), .caido .quadro > :not(.viva) { display: none; }
+.caido .quadro > .viva { display: block !important; }
+#semResposta { margin-bottom: 1.25rem; padding: .75rem 1rem; border-radius: .75rem; background: var(--cartao); }
+.falha { display: flex; align-items: flex-start; gap: .6rem; margin-top: .75rem; color: var(--erro); }
+.falha svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+dialog { margin: auto; width: min(26rem, calc(100vw - 2.5rem)); padding: 1.6rem; border: 0; border-radius: 1rem; background: #1a1d24; color: var(--texto); overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(0 0 0 / .65); }
+dialog h2 { margin-bottom: .5rem; }
+dialog p { color: var(--claro); }
+dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: 1.5rem; }
+#servicos { padding-bottom: 1.25rem; }
+#servicos h2 { margin-top: 1.6rem; }
+.guia { background: var(--cartao); border-radius: .75rem; margin: 0; }
+.guia + .guia { margin-top: .56rem; }
+#guias h3 { margin: 1.4rem 0 .6rem; font-size: 1rem; font-weight: 600; color: var(--suave); }
+#guias h3:first-child { margin-top: 0; }
+.guia summary { display: flex; align-items: center; gap: 1rem; min-height: 4.6rem; padding: .75rem 1.1rem; color: var(--texto); list-style: none; border-radius: .75rem; }
+.guia summary::-webkit-details-marker { display: none; }
+.guia summary strong { flex: 1; font-size: 1.125rem; font-weight: 600; }
+.guia summary::after { content: ""; flex: none; width: .5rem; height: .5rem; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s ease-out; }
+.guia[open] summary::after { transform: rotate(225deg); }
+.guia summary small.ligado { color: var(--luz); }
+.guia .dentro { padding: 0 1.1rem 1.25rem; }
+.guia ol { display: grid; gap: .75rem; margin: 1.1rem 0 .4rem; padding: 0; list-style: none; counter-reset: passo; }
+.guia li { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; align-items: baseline; min-height: 0; padding: 0; background: none; counter-increment: passo; animation: none; }
+.guia li::before { content: counter(passo); height: 2rem; border-radius: .5rem; background: var(--realce); font-weight: 700; line-height: 2rem; text-align: center; }
+.guia label { display: block; margin-top: 1.2rem; font-weight: 600; }
+.guia form { margin-top: .5rem; }
+.guia form input { background: var(--fundo); }
+a.botao { display: inline-flex; align-items: center; min-height: 3rem; padding: .5rem 1.25rem; margin: 1rem .6rem 0 0; border-radius: .625rem; background: var(--realce); color: var(--texto); font-weight: 600; text-decoration: none; }
+a.botao.forte { background: #fff; color: var(--fundo); }
+.guia .dentro > button { margin-top: 1rem; }
+.codigo { margin-top: 1.2rem; padding: 1.2rem 1.1rem; border-radius: .75rem; background: var(--fundo); text-align: center; }
+.codigo b { display: block; font-size: 3rem; line-height: 1.25; letter-spacing: .06em; color: var(--luz); overflow-wrap: anywhere; user-select: all; }
+.codigo a.botao, .codigo button { margin: .8rem .25rem 0; }
+.recado { margin-top: 1rem; }
+button, a.botao { transition: transform .16s ease-out, background-color .16s ease-out, color .16s ease-out; }
+button:active { transform: scale(.97); }
+@media (hover: hover) {
+  button:not(:disabled):hover, a.botao.forte:hover { background: #dadce0; }
+  button.leve:not(:disabled):hover { background: var(--realce); }
+  a.botao:not(.forte):hover { background: #4a4d55; }
+  button.texto:not(:disabled):hover { background: none; color: var(--texto); }
+  nav button:not(:disabled):not([aria-current]):hover { background: var(--cartao); }
+  summary:hover { color: var(--texto); }
+  .guia summary:hover { background: #2a2c32; }
+}
+.chave input { transition: background-color .2s ease-out; }
+/* No computador, duas colunas: a situação à esquerda e as listas à direita. */
+@media (min-width: 56rem) {
+  main { display: grid; grid-template-columns: 25rem 1fr; grid-template-rows: auto auto auto 1fr; gap: 0 4rem; max-width: 73rem; padding: 1.5rem 2.5rem 3rem; }
+  header { grid-column: 1; margin-bottom: 1.5rem; }
+  nav { order: 0; position: static; grid-column: 2; grid-row: 1; justify-self: start; grid-template-columns: auto auto; margin: 0 0 1.5rem; padding: 0; }
+  nav button { padding-inline: 1.6rem; }
+  .numeros dd { font-size: 1.5rem; }
+  #semResposta { grid-column: 1 / -1; }
+  .lado, .corpo { grid-row: 3; }
+  .quadro { aspect-ratio: 160 / 150; }
+  .corpo > section:first-child, .corpo > section[hidden] + section { margin-top: 0; }
+  #servicos { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: 25rem 1fr; gap: 4rem; align-items: start; }
+  #servicos > div + div > h2 { margin-top: 0; }
+}
+/* Entrada: uma parte depois da outra. As listas e os avisos entram quando aparecem. */
+main > :not(nav) { animation: subir .36s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.lado { --i: 1; } .corpo, #servicos { --i: 2; }
+ul > li, .chegou { animation: subir .3s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes subir { from { opacity: 0; transform: translateY(1rem); } }
+/* O símbolo em espera, no quadro e ao lado de um texto: a luz quica e o V vira o sinal de tocar. */
+.viva .gira { transform-origin: 50px 52px; animation: virar 2.6s cubic-bezier(.33, 0, .67, 1) infinite; }
+.viva .luz { animation: quicar 2.6s infinite; }
+.parado .viva *, .caido .viva * { animation: none; }
+@keyframes virar { 0%, 40% { transform: none; } 58%, 78% { transform: rotate(-90deg); } 96%, 100% { transform: none; } }
+@keyframes quicar {
+  0%, 20%, 30%, 35%, 100% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+  10% { transform: translateY(-28px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
+  25% { transform: translateY(-7px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
+  32.5% { transform: translateY(-1.75px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
+}
+.espera { width: 1.35rem; height: 1.2rem; margin: 0 .45rem -.2rem 0; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style>
+<main>
+  <header><svg viewBox="8 16.5 84 73.5" aria-hidden="true"><path d="M17 34 50 81 83 34" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="29" r="12" fill="#ffb547"/></svg><b>Varanda</b><button class="leve" id="desligar" hidden>[[Desligar]]</button></header>
+  <nav id="telas" aria-label="[[Telas]]" hidden><button id="verServidor" aria-current="page">[[Servidor]]</button><button id="verServicos">[[Serviços da TV]]</button></nav>
+  <p id="semResposta" role="status" hidden></p>
+  <div class="lado">
+    <div class="quadro">
+      <div id="ponte" class="ponte" hidden>
+        <div><svg viewBox="0 0 48 44" aria-hidden="true"><rect x="14" y="2" width="20" height="40" rx="4"/><path d="M22 36h4"/></svg><span>[[Este aparelho]]</span></div>
+        <div class="fio"></div>
+        <div><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="3" width="56" height="33" rx="4"/><path d="M20 42h20"/></svg><span id="destino">TV</span></div>
+      </div>
+      <div class="arte" id="arte" hidden><img alt=""></div>
+      <svg class="viva" viewBox="-12 -8 124 112" aria-hidden="true"><g class="gira"><path d="M17 34 50 81 83 34" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><circle class="luz" cx="50" cy="29" r="12" fill="#ffb547"/></g></svg>
+    </div>
+    <h1 id="titulo">[[Ligando o servidor]]</h1>
+    <p id="resumo"></p>
+  </div>
+  <div class="corpo">
+  <section id="video" class="video" hidden>
+    <strong id="nome"></strong>
+    <div class="barra" role="progressbar" aria-label="[[Começo do vídeo]]" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <p class="nota" id="andamento"></p>
+    <p class="falha" id="falha" role="alert" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 19H3ZM12 10v4M12 16.6v.1"/></svg><span></span></p>
+    <dl class="numeros" id="numeros">
+      <div><dt>[[velocidade]]</dt><dd id="velocidade"></dd></div>
+      <div><dt id="rotulo">[[conexões]]</dt><dd id="conexoes"></dd></div>
+      <div><dt>[[baixado]]</dt><dd id="baixado"></dd></div>
+    </dl>
+    <div class="ritmo" id="ritmo" aria-hidden="true"></div>
+    <button class="leve" id="parar">[[Parar e apagar]]</button>
+  </section>
+  <section>
+    <div class="topo"><h2>TVs</h2><button class="texto" id="procurar">[[Procurar de novo]]</button></div>
+    <ul id="tvs"></ul>
+    <p class="nota" id="vazio" hidden></p>
+    <p id="aviso" role="status"></p>
+    <details>
+      <summary>[[Minha TV não apareceu]]</summary>
+      <p class="nota">[[Ela precisa estar ligada e no mesmo Wi-Fi. Se mesmo assim não aparecer, digite o IP dela, que fica em Configurações, Rede, Sobre.]]</p>
+      <form id="manual"><input name="ip" inputmode="decimal" placeholder="192.168.0.10" aria-label="[[IP da TV]]" required><button>[[Conectar]]</button></form>
+    </details>
+  </section>
+  <section>
+    <label class="chave cartao"><span><strong>[[Compartilhar enquanto assiste]]</strong><small>[[Desligado, este aparelho só baixa. Ligado, também envia partes do vídeo a outras pessoas, e alguns torrents ficam mais rápidos.]]</small></span><input type="checkbox" role="switch" id="compartilhar"></label>
+  </section>
+  <section><button class="texto" id="registros">[[Registros]]</button></section>
+  </div>
+  <div id="servicos">
+    <div class="ladoServicos">
+    <h1>[[Serviços da TV]]</h1>
+    <p>[[Escolha um serviço, siga os passos e envie daqui, sem digitar com o controle.]]</p>
+    <h2>[[Sua TV]]</h2>
+    <ul id="portas"></ul>
+    <p class="nota" id="passoTv"></p>
+    <p class="recado" id="recadoTv" role="status"></p>
+    <details id="porIp">
+      <summary>[[Minha TV não apareceu]]</summary>
+      <p class="nota">[[Ela precisa estar no mesmo Wi-Fi, com a tela Serviços aberta. Se mesmo assim não aparecer, digite o IP dela, que fica em Configurações, Rede, Sobre.]]</p>
+      <form id="ipServicos"><input name="ip" inputmode="decimal" placeholder="192.168.0.10" aria-label="[[IP da TV]]" required><button>[[Usar]]</button></form>
+    </details>
+    </div>
+    <div>
+    <h2>[[Serviços]]</h2>
+    <div id="guias"></div>
+    </div>
+  </div>
+</main>
+<dialog id="pergunta" aria-labelledby="perguntaTitulo" aria-describedby="perguntaTexto">
+  <h2 id="perguntaTitulo"></h2>
+  <p id="perguntaTexto"></p>
+  <div><button class="leve" id="perguntaNao" autofocus>[[Cancelar]]</button><button id="perguntaSim"></button></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const com = (texto, ...valores) => valores.reduce((t, v) => t.replace("{}", () => v), texto);
+const chave = location.hash.slice(1) || sessionStorage.chave || "";
+const comecarEmServicos = location.search === "?servicos";
+if (chave) { sessionStorage.chave = chave; history.replaceState(null, "", comecarEmServicos ? "/?servicos" : "/"); }
+// Religado, o endereço só muda depois do #, e o navegador não recarregaria a página sozinho.
+// `replaceChildren` não existe no WebView de Androids antigos.
+function repor(onde, ...filhos) { onde.textContent = ""; onde.append(...filhos); }
+addEventListener("hashchange", () => { if (location.hash.length > 1) location.reload(); });
+let aviso = "", desligado = false, mudando = false, semResposta = 0, temVideo = false, lugar = null;
+const noAndroid = navigator.userAgent.includes("VarandaServidor");
+async function pedir(acao, dados) {
+  const r = await fetch("/painel/" + acao, { method: dados ? "POST" : "GET", headers: { "X-Varanda-Painel": chave }, body: dados && new URLSearchParams(dados) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+const megas = n => (n / 1048576).toLocaleString("[[pt-BR]]", { maximumFractionDigits: 1 });
+const tamanho = n => n < 1073741824 ? Math.round(n / 1048576) + " MB" : (n / 1073741824).toLocaleString("[[pt-BR]]", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " GB";
+const TV = '<svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="3" width="56" height="33" rx="4"/><path d="M20 42h20"/></svg>';
+const ritmo = Array(40).fill(0);
+$("ritmo").append(...ritmo.map(() => document.createElement("i")));
+// Sem a imagem, o quadro mostra o símbolo.
+$("arte").firstElementChild.onerror = ev => { ev.target.dataset.falhou = ev.target.dataset.de; $("arte").hidden = true; };
+const problemas = {
+  disk: "[[Falta espaço em disco neste aparelho. Libere espaço e abra o vídeo de novo na TV.]]",
+  empty: "[[Este torrent não tem vídeo. Na TV, escolha outra fonte.]]",
+  unsupported: "[[Este tipo de torrent ainda não é aceito. Na TV, escolha outra fonte.]]"
+};
+function perguntar(titulo, texto, sim) {
+  const d = $("pergunta");
+  $("perguntaTitulo").textContent = titulo; $("perguntaTexto").textContent = texto; $("perguntaSim").textContent = sim;
+  d.returnValue = "";
+  d.showModal();
+  return new Promise(pronto => d.addEventListener("close", () => pronto(d.returnValue === "sim"), { once: true }));
+}
+$("perguntaSim").onclick = () => $("pergunta").close("sim");
+$("perguntaNao").onclick = () => $("pergunta").close("");
+function espera() {
+  const s = document.querySelector(".quadro .viva").cloneNode(true);
+  s.setAttribute("class", "viva espera");
+  return s;
+}
+function dizer(texto) {
+  aviso = texto;
+  const p = document.createElement("span");
+  p.className = "chegou"; p.style.display = "inline-block"; p.textContent = texto;
+  repor($("aviso"), p);
+}
+function mostrar(e) {
+  voltou();
+  document.querySelectorAll("section:not(#video, #ponte)").forEach(s => s.hidden = false);
+  $("telas").hidden = false;
+  $("desligar").hidden = false;
+  const ligadas = e.tvs.filter(t => t.estado === "conectada");
+  $("titulo").textContent = !e.endereco ? "[[Sem rede]]" : ligadas.length ? "[[Pronto para a TV]]" : "[[Conecte sua TV]]";
+  $("resumo").textContent = !e.endereco ? "[[Conecte este aparelho ao Wi-Fi da TV.]]"
+    : ligadas.length ? "[[Escolha o filme na TV. O servidor continua ligado com a tela apagada.]]" : "[[Na TV, abra o Varanda, vá em Ajustes e depois Torrents. Então toque em Conectar aqui.]]";
+  if (e.tvs.some(t => t.estado === "conectada" && aviso.includes(t.nome))) dizer("");
+  // Cada TV guarda a própria linha: só o que mudou é trocado, e só a nova entra animada.
+  const linhas = new Map([...$("tvs").children].map(li => [li.dataset.ip, li]));
+  for (const [ip, li] of linhas) if (!e.tvs.some(t => t.ip === ip)) li.remove();
+  e.tvs.forEach((t, i) => {
+    const resumo = t.nome + t.estado;
+    const li = linhas.get(t.ip) || document.createElement("li");
+    if ($("tvs").children[i] !== li) $("tvs").insertBefore(li, $("tvs").children[i] || null);
+    if (li.dataset.resumo === resumo) return;
+    const foco = li.contains(document.activeElement);
+    li.dataset.ip = t.ip;
+    li.dataset.resumo = resumo;
+    const div = document.createElement("div"), b = document.createElement("button");
+    const nome = document.createElement("strong"), estado = document.createElement("small");
+    nome.textContent = t.nome;
+    estado.textContent = { conectada: "[[Conectada]]", esperando: "[[Confirme na tela da TV]]", nova: t.ip }[t.estado];
+    if (t.estado === "esperando") estado.prepend(espera());
+    div.append(nome, estado);
+    b.textContent = t.estado === "conectada" ? "[[Desconectar]]" : "[[Conectar]]";
+    b.className = t.estado === "conectada" ? "leve" : "";
+    b.onclick = () => t.estado === "conectada" ? agir("esquecer", { ip: t.ip }) : conectar(t.ip, t.nome);
+    li.innerHTML = TV;
+    li.append(div, b);
+    if (foco) b.focus();
+  });
+  $("tvs").hidden = !e.tvs.length;
+  $("vazio").hidden = e.tvs.length > 0;
+  if ($("vazio").dataset.procurando !== String(e.procurando)) {
+    $("vazio").dataset.procurando = e.procurando;
+    $("vazio").textContent = e.procurando ? "[[Procurando TVs na rede]]" : "[[Nenhuma TV Roku encontrada.]]";
+    if (e.procurando) $("vazio").prepend(espera());
+  }
+  $("procurar").disabled = e.procurando;
+  if (!mudando) $("compartilhar").checked = e.compartilhar;
+  const v = e.video, falhou = !!v && !!v.error;
+  temVideo = !!v && !falhou;
+  if (falhou) {
+    $("titulo").textContent = "[[O vídeo não abriu]]";
+    $("resumo").textContent = "[[O servidor continua ligado.]]";
+  }
+  $("video").hidden = !v;
+  // Sem imagem do filme, o quadro mostra o símbolo: em movimento enquanto se espera, parado numa falha.
+  document.querySelector(".quadro").classList.toggle("parado", !e.endereco || falhou || (!!v && v.state === "ready"));
+  if (!v) $("arte").hidden = true;
+  $("ponte").hidden = !!v || !e.endereco;
+  $("ponte").classList.toggle("ligada", ligadas.length > 0);
+  $("destino").textContent = ligadas.length > 1 ? com("[[{} TVs]]", ligadas.length) : ligadas.length ? ligadas[0].nome : "[[Sua TV]]";
+  if (v) {
+    $("nome").textContent = v.title || v.name || "[[Procurando quem tem o arquivo]]";
+    const barra = document.querySelector(".barra");
+    barra.firstElementChild.style.transform = `scaleX(${v.percent / 100})`;
+    barra.setAttribute("aria-valuenow", v.percent);
+    // Numa falha, somem a barra e os números: parados, pareceriam uma espera.
+    for (const id of ["numeros", "ritmo", "andamento"]) $(id).hidden = falhou;
+    barra.hidden = falhou;
+    $("falha").hidden = !falhou;
+    const motivo = falhou ? problemas[v.error] || "[[Este torrent falhou. Na TV, escolha outra fonte.]]" : "";
+    if ($("falha").lastElementChild.textContent !== motivo) $("falha").lastElementChild.textContent = motivo;
+    $("parar").textContent = falhou ? "[[Limpar]]" : "[[Parar e apagar]]";
+    $("andamento").textContent = v.state === "searching" ? "[[Procurando quem tem o arquivo]]" : v.state === "ready" ? "[[Tocando ou pronto para tocar]]" : com("[[{}% do começo]]", v.percent);
+    const img = $("arte").firstElementChild;
+    if (img.dataset.de !== v.id) {
+      img.dataset.de = v.id;
+      ritmo.fill(0);
+      if (v.art) img.src = v.art;
+    }
+    $("arte").hidden = !v.art || img.dataset.falhou === v.id;
+    $("velocidade").textContent = megas(v.speed) + " MB/s";
+    $("conexoes").textContent = v.peers;
+    $("rotulo").textContent = v.peers === 1 ? "[[conexão]]" : "[[conexões]]";
+    $("baixado").textContent = v.size ? com("[[{} de {}]]", tamanho(v.downloaded), tamanho(v.size)) : tamanho(v.downloaded);
+    ritmo.push(v.speed); ritmo.shift();
+    const topo = Math.max(...ritmo, 1);
+    ritmo.forEach((n, i) => $("ritmo").children[i].style.transform = `scaleY(${Math.max(.04, n / topo)})`);
+  }
+}
+async function agir(acao, dados = {}) { try { await pedir(acao, dados); await atualizar(); } catch (e) { falhar(e); dizer("[[Não funcionou. Tente de novo.]]"); } }
+async function conectar(ip, nome) {
+  dizer(com("[[Chamando {}]]", nome));
+  try {
+    const { ok } = await pedir("conectar", { ip });
+    dizer(ok ? com("[[Confirme na tela da {}.]]", nome) : com("[[{} não respondeu. Deixe a tela Torrents do Varanda aberta e tente de novo.]]", nome));
+    await atualizar();
+  } catch (e) { falhar(e); dizer("[[Não funcionou. Tente de novo.]]"); }
+}
+// Uma resposta perdida não é um servidor desligado: a tela só cai depois de uns 8 segundos sem nenhuma.
+function falhar(erro) {
+  if (/^40[13]$/.test(erro.message)) return cair();
+  semResposta = semResposta || Date.now();
+  if (Date.now() - semResposta > 8000) return cair();
+  $("semResposta").hidden = false;
+  if (!$("semResposta").textContent) $("semResposta").append(espera(), "[[Sem resposta do servidor. Tentando de novo…]]");
+}
+function voltou() {
+  semResposta = 0;
+  $("semResposta").hidden = true;
+  repor($("semResposta"));
+  if (!lugar) return;
+  document.querySelector("main").classList.remove("caido");
+  if (lugar.foco.isConnected) lugar.foco.focus({ preventScroll: true });
+  scrollTo(0, lugar.altura);
+  lugar = null;
+}
+function cair() { if ($("pergunta").open) $("pergunta").close(""); lugar = lugar || { foco: document.activeElement, altura: scrollY }; document.querySelector("main").classList.add("caido"); $("desligar").hidden = true; $("titulo").textContent = "[[Servidor desligado]]"; $("resumo").textContent = chave ? "[[Abra o programa de novo.]]" : "[[Abra o painel pelo programa, não por este endereço.]]"; }
+async function atualizar() { mostrar(await pedir("estado")); }
+$("procurar").onclick = () => agir("procurar");
+$("desligar").onclick = async () => {
+  if (temVideo && !await perguntar("[[Desligar o servidor?]]", "[[O vídeo que está aberto para na TV.]]", "[[Desligar]]")) return;
+  await pedir("desligar", {}).catch(() => {}); desligado = true; cair();
+};
+$("compartilhar").onchange = async ev => { mudando = true; const ligado = ev.target.checked ? 1 : 0; await pedir("compartilhar", { ligado }).catch(e => { falhar(e); ev.target.checked = !ev.target.checked; }); mudando = false; };
+if (!noAndroid) $("registros").textContent = "[[Exportar relatório]]";
+$("registros").onclick = async () => {
+  // O app Android tem tela própria para isto; no navegador, baixa o relatório.
+  if (noAndroid) return void (location.href = "varanda:registros");
+  try {
+    const r = await fetch("/painel/relatorio", { headers: { "X-Varanda-Painel": chave } });
+    if (!r.ok) throw new Error(r.status);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob()); a.download = "varanda-relatorio.txt"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (e) { falhar(e); }
+};
+$("parar").onclick = async () => {
+  if (!temVideo || await perguntar("[[Parar o vídeo?]]", "[[Ele para na TV, e o que já foi baixado é apagado deste aparelho.]]", "[[Parar e apagar]]")) agir("parar");
+};
+$("manual").onsubmit = ev => { ev.preventDefault(); const ip = new FormData(ev.target).get("ip").trim(); conectar(ip, ip); };
+// ---- Serviços da TV ----
+let guias = null, usado = "";
+const feito = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto) e.textContent = texto; return e; };
+function pagina(texto, endereco, classe) {
+  const a = feito("a", "botao " + classe, texto);
+  a.href = endereco; a.target = "_blank"; a.rel = "noopener noreferrer";
+  return a;
+}
+function trocar(servicos) {
+  document.querySelector("main").classList.toggle("servicos", servicos);
+  const atual = $(servicos ? "verServicos" : "verServidor"), outra = $(servicos ? "verServidor" : "verServicos");
+  atual.setAttribute("aria-current", "page");
+  outra.removeAttribute("aria-current");
+}
+// Cada tela tem o seu endereço: recarregar e Voltar do navegador funcionam.
+function abrirTela(servicos) {
+  const endereco = servicos ? "/?servicos" : "/";
+  if (location.pathname + location.search !== endereco) history.pushState(null, "", endereco);
+  seguirEndereco();
+}
+function seguirEndereco() {
+  if (location.search === "?servicos") verServicos().catch(falhar); else trocar(false);
+}
+addEventListener("popstate", seguirEndereco);
+// Botão Voltar do Android. Devolve se havia algo para fechar.
+function voltarNoApp() {
+  if ($("pergunta").open) { $("pergunta").close(""); return true; }
+  if (location.search !== "?servicos") return false;
+  history.replaceState(null, "", "/");
+  trocar(false);
+  return true;
+}
+function montarGuias() {
+  $("passoTv").textContent = guias.passoTv;
+  let grupo = "";
+  for (const g of guias.guias) {
+    if (g.grupo !== grupo) { grupo = g.grupo; $("guias").append(feito("h3", "", grupo)); }
+    const caixa = feito("details", "guia"), topo = feito("summary"), dentro = feito("div", "dentro"), passos = feito("ol");
+    caixa.id = "guia-" + g.id;
+    topo.append(feito("strong", "", g.nome), feito("small", "", g.preco));
+    passos.append(...g.passos.map(p => feito("li", "", p)));
+    dentro.append(feito("p", "nota", g.sobre), passos, pagina(g.botao, g.site, ""));
+    const enviar = feito("button", "", g.campo ? "[[Enviar]]" : "[[Pedir código]]");
+    enviar.dataset.enviar = "1";
+    if (g.campo) {
+      const rotulo = feito("label", "", g.campo.rotulo), form = feito("form"), campo = feito("input");
+      campo.id = "campo-" + g.id; campo.placeholder = g.campo.exemplo; campo.required = true; campo.maxLength = 2000;
+      campo.autocapitalize = "none"; campo.autocomplete = "off"; campo.spellcheck = false;
+      rotulo.htmlFor = campo.id;
+      form.append(campo, enviar);
+      form.onsubmit = async ev => { ev.preventDefault(); if (await enviarServico(g.id, campo.value)) campo.value = ""; };
+      dentro.append(rotulo, form);
+    } else {
+      enviar.onclick = () => enviarServico(g.id, "");
+      dentro.append(enviar);
+    }
+    const codigo = feito("div", "codigo"), recado = feito("p", "recado");
+    codigo.hidden = true; recado.role = "status";
+    dentro.append(codigo, recado);
+    caixa.append(topo, dentro);
+    $("guias").append(caixa);
+  }
+}
+async function enviarServico(id, texto) {
+  usado = id;
+  const { ok } = await pedir("enviar", { servico: id, texto }).catch(() => ({ ok: false }));
+  if (!ok) recado(id, "[[A TV não recebeu. Deixe a tela Serviços aberta nela e tente de novo.]]");
+  else await verTv();
+  return ok;
+}
+function recado(id, texto) {
+  const p = $("guia-" + id).querySelector(".recado");
+  if (p.textContent !== texto) p.textContent = texto;
+}
+async function usarTv(ip, nome) {
+  $("recadoTv").textContent = com("[[Chamando {}]]", nome);
+  const { ok } = await pedir("entrar", { ip }).catch(() => ({ ok: false }));
+  $("recadoTv").textContent = ok ? "" : com("[[{} não respondeu. Na TV, abra Ajustes e depois Serviços.]]", nome);
+  await verTv().catch(() => {});
+}
+function mostrarCodigo(id, entrada) {
+  const caixa = $("guia-" + id).querySelector(".codigo"), agora = entrada ? entrada.codigo + entrada.link : "";
+  if (caixa.dataset.de === agora) return;
+  caixa.dataset.de = agora;
+  caixa.hidden = !entrada;
+  repor(caixa);
+  if (!entrada) return;
+  const copiar = feito("button", "leve", "[[Copiar código]]");
+  copiar.onclick = () => navigator.clipboard.writeText(entrada.codigo).then(() => copiar.textContent = "[[Copiado]]", () => getSelection().selectAllChildren(caixa.querySelector("b")));
+  caixa.append(feito("span", "nota", "[[Código da TV]]"), feito("b", "", entrada.codigo));
+  if (entrada.link) caixa.append(pagina("[[Abrir página e aprovar]]", entrada.link, "forte"));
+  caixa.append(copiar);
+  caixa.scrollIntoView({ block: "nearest" });
+}
+async function verTv() {
+  const e = await pedir("servicos"), quadro = e.quadro;
+  voltou();
+  const vistas = e.tvs.filter(t => t.porta !== "fechada"), resumo = JSON.stringify(vistas);
+  if ($("portas").dataset.de !== resumo) {
+    $("portas").dataset.de = resumo;
+    repor($("portas"), ...vistas.map(t => {
+      const li = feito("li"), div = feito("div");
+      li.innerHTML = TV;
+      const estado = feito("small", "", { pedir: "[[Tela Serviços aberta]]", esperando: "[[Confirme na tela da TV]]", aberta: "[[Pronta para receber]]" }[t.porta]);
+      if (t.porta === "esperando") estado.prepend(espera());
+      div.append(feito("strong", "", t.nome), estado);
+      li.append(div);
+      if (t.porta === "pedir") { const b = feito("button", "", "[[Usar]]"); b.onclick = () => usarTv(t.ip, t.nome); li.append(b); }
+      return li;
+    }));
+  }
+  $("portas").hidden = !vistas.length;
+  $("passoTv").hidden = vistas.length > 0;
+  $("porIp").hidden = vistas.length > 0;
+  if (vistas.length) $("recadoTv").textContent = quadro && !usado ? quadro.nota : "";
+  document.querySelectorAll("[data-enviar]").forEach(b => { b.disabled = !quadro; b.title = quadro ? "" : "[[Primeiro use a sua TV, no alto da tela]]"; });
+  for (const g of guias.guias) {
+    const ligado = !!quadro && quadro.ligados.includes(g.id), s = $("guia-" + g.id).querySelector("summary small");
+    s.textContent = ligado ? "[[Conectado]]" : g.preco; s.classList.toggle("ligado", ligado);
+    const entrada = quadro && quadro.entrada && quadro.entrada.servico === g.id ? quadro.entrada : null;
+    mostrarCodigo(g.id, entrada);
+    if (g.id === usado && quadro) recado(g.id, quadro.nota);
+    else recado(g.id, quadro ? "" : "[[Para enviar, abra a tela Serviços na TV e toque em Usar, no alto desta página.]]");
+  }
+}
+async function verServicos() {
+  trocar(true);
+  $("telas").hidden = $("desligar").hidden = false;
+  if (!guias) { const vieram = await pedir("guias"); if (!guias) { guias = vieram; montarGuias(); } }
+  await verTv();
+}
+$("verServidor").onclick = () => abrirTela(false);
+$("verServicos").onclick = () => abrirTela(true);
+$("ipServicos").onsubmit = ev => { ev.preventDefault(); const ip = new FormData(ev.target).get("ip").trim(); usarTv(ip, ip); };
+if (comecarEmServicos) verServicos().catch(falhar);
+(async function girar() {
+  if (!document.hidden) {
+    if (document.querySelector("main").classList.contains("servicos")) await verServicos().catch(falhar);
+    else await atualizar().catch(falhar);
+  }
+  if (!desligado) setTimeout(girar, 1500);
+})();
+</script>
+</html>

@@ -1,0 +1,18 @@
+sub main()
+    check("branco no azul", inkFor("#1E88E5"), corClara())
+    check("branco no verde", inkFor("#43A047"), corClara())
+    check("grafite no amarelo", inkFor("#FFB300"), corTinta())
+    check("grafite no ciano", inkFor("#00ACC1"), corTinta())
+    check("cor com transparencia", inkFor("0xFFFFFF1F"), corClara())
+    check("cor vazia", inkFor(""), corClara())
+    check("titulo curto", headlineSize("Sintel", 96), 96)
+    check("titulo medio", headlineSize("O Senhor dos Anéis: As Duas", 96), 75)
+    check("titulo longo", headlineSize("Um título comprido que passa de trinta e oito letras", 96), 54)
+    check("titulo medio de tela", headlineSize("O Senhor dos Anéis: As Duas", 75), 54)
+    check("caminho do pedido", requestPath("GET /text.ttf?x=1 HTTP/1.1"), "/text.ttf")
+    check("codigo do qr", codeFromQuery("GET /?c=123456 HTTP/1.1"), "123456")
+    check("codigo com letra", codeFromQuery("GET /?c=12<456 HTTP/1.1"), "")
+    check("campos do formulario", formFields("pin=123456&url=https%3A%2F%2Fa.b%2Fmanifest.json").url, "https://a.b/manifest.json")
+    check("texto escapado", escapeHtml("<b a='1'>&{{"), "&lt;b a=&#39;1&#39;&gt;&amp;&#123;&#123;")
+    print "fim"
+end sub

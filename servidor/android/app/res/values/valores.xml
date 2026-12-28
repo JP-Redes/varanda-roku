@@ -1,0 +1,10 @@
+<resources>
+    <color name="fundo">#111318</color>
+    <color name="icone">#1A1D24</color>
+    <style name="Varanda" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">@color/fundo</item>
+        <item name="android:navigationBarColor">@color/fundo</item>
+        <item name="android:colorAccent">#FFB547</item>
+    </style>
+</resources>

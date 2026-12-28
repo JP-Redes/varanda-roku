@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ApiTask" extends="Task">
+    <interface>
+        <field id="action" type="string" />
+        <field id="params" type="assocarray" />
+        <field id="row" type="node" alwaysNotify="true" />
+        <field id="chunk" type="assocarray" alwaysNotify="true" />
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/http.brs" />
+    <script type="text/brightscript" uri="pkg:/source/addons.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="cloud.brs" />
+    <script type="text/brightscript" uri="tmdb.brs" />
+    <script type="text/brightscript" uri="more.brs" />
+    <script type="text/brightscript" uri="cache.brs" />
+    <script type="text/brightscript" uri="blur.brs" />
+    <script type="text/brightscript" uri="segments.brs" />
+    <script type="text/brightscript" uri="update.brs" />
+    <script type="text/brightscript" uri="torrent.brs" />
+    <script type="text/brightscript" uri="debrid.brs" />
+    <script type="text/brightscript" uri="saved.brs" />
+    <script type="text/brightscript" uri="jellyfin.brs" />
+    <script type="text/brightscript" uri="iptv.brs" />
+    <script type="text/brightscript" uri="epg.brs" />
+    <script type="text/brightscript" uri="collections.brs" />
+    <script type="text/brightscript" uri="history.brs" />
+    <script type="text/brightscript" uri="ratings.brs" />
+    <script type="text/brightscript" uri="ApiTask.brs" />
+</component>

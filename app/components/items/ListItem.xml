@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ListItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+        <field id="width" type="float" onChange="onSize" />
+        <field id="height" type="float" onChange="onSize" />
+        <field id="focusPercent" type="float" onChange="onFocus" />
+        <field id="rowFocusPercent" type="float" value="1" onChange="onFocus" />
+        <field id="itemHasFocus" type="boolean" onChange="onFocus" />
+        <field id="rowListHasFocus" type="boolean" onChange="onFocus" />
+        <field id="gridHasFocus" type="boolean" onChange="onFocus" />
+        <field id="listHasFocus" type="boolean" onChange="onFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="ListItem.brs" />
+    <children>
+        <Label id="section" translation="[0,12]" color="0xFFFFFFB3" visible="false" />
+        <Group id="body">
+            <Poster id="back" uri="pkg:/images/cartao.9.png" blendColor="0x212328FF" />
+            <Poster id="glow" uri="pkg:/images/cartao.9.png" blendColor="0xFFFFFFFF" opacity="0" />
+            <Label id="title" translation="[36,0]" width="0" color="0xFFFFFFFF"  />
+            <Label id="detail" translation="[36,66]" width="0" color="0xFFFFFFB3" wrap="true" lineSpacing="3" />
+            <Label id="mark" translation="[36,0]" width="120" color="0xFFFFFFFF" />
+            <Label id="badge" translation="[0,0]" width="0" color="0xFFFFFFD9" horizAlign="right" />
+        </Group>
+    </children>
+</component>

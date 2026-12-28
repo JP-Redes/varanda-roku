@@ -1,0 +1,255 @@
+pt-BR¦en¦es
+Varanda Servidor: ligado¦Varanda Servidor: on¦Varanda Servidor: encendido
+Varanda Servidor: desligado¦Varanda Servidor: off¦Varanda Servidor: apagado
+Computador¦Computer¦Computadora
+Abrir¦Open¦Abrir
+Sair¦Quit¦Salir
+Ligar o servidor¦Turn on the server¦Encender el servidor
+Desligar o servidor¦Turn off the server¦Apagar el servidor
+Desligar¦Turn off¦Apagar
+Ligando¦Starting¦Encendiendo
+Ligando o servidor¦Starting the server¦Encendiendo el servidor
+Servidor desligado¦Server off¦Servidor apagado
+Servidor ligado¦Server on¦Servidor encendido
+O servidor não ligou¦The server didn't start¦El servidor no encendió
+Preparando a conexão com a TV.¦Getting the TV connection ready.¦Preparando la conexión con la TV.
+Ligue para a TV tocar torrents por este computador.¦Turn it on so the TV can play torrents through this computer.¦Enciéndelo para que la TV reproduzca torrents con esta computadora.
+Ligue para a TV tocar torrents por este aparelho.¦Turn it on so the TV can play torrents through this device.¦Enciéndelo para que la TV reproduzca torrents con este dispositivo.
+Feche outros apps de torrent, confira se há espaço livre no aparelho e tente de novo.¦Close other torrent apps, check that the device has free space and try again.¦Cierra otras apps de torrents, revisa que haya espacio libre en el dispositivo e inténtalo de nuevo.
+Tentar de novo¦Try again¦Reintentar
+Outro programa já usa a porta {}. Se for uma cópia antiga do Varanda Servidor, feche-a e tente de novo.¦Another program is already using port {}. If it's an old copy of Varanda Servidor, close it and try again.¦Otro programa ya usa el puerto {}. Si es una copia antigua de Varanda Servidor, ciérrala e inténtalo de nuevo.
+O Windows respondeu: {}¦Windows replied: {}¦Windows respondió: {}
+O servidor continua ligado¦The server is still on¦El servidor sigue encendido
+Para desligar ou sair, use este ícone.¦To turn it off or quit, use this icon.¦Para apagarlo o salir, usa este ícono.
+A TV pode tocar torrents por este aparelho.¦The TV can play torrents through this device.¦La TV puede reproducir torrents con este dispositivo.
+Versão {}¦Version {}¦Versión {}
+Versão {} disponível¦Version {} available¦Versión {} disponible
+Clique para ver o que mudou.¦Click to see what changed.¦Haz clic para ver qué cambió.
+Você já tem a versão mais nova.¦You already have the latest version.¦Ya tienes la versión más nueva.
+Sem resposta agora. Tente mais tarde.¦No answer right now. Try later.¦Sin respuesta ahora. Inténtalo más tarde.
+Baixar¦Download¦Descargar
+Lembrar depois¦Remind me later¦Más tarde
+Ignorar¦Skip¦Ignorar
+Entendi¦Got it¦Entendido
+Procurar atualização¦Check for updates¦Buscar actualización
+Procurando¦Searching¦Buscando
+Procurar de novo¦Search again¦Buscar de nuevo
+Registros¦Logs¦Registros
+Voltar¦Back¦Volver
+O que o servidor fez, para achar problemas. Não inclui nomes de vídeos nem chaves; os endereços são os da sua rede de casa. Nada é enviado sem você pedir.¦What the server did, to help find problems. It has no video names or keys; the addresses are the ones on your home network. Nothing is sent unless you ask.¦Lo que hizo el servidor, para encontrar problemas. No incluye nombres de vídeos ni claves; las direcciones son las de tu red de casa. Nada se envía sin que lo pidas.
+Enviar por e-mail¦Send by email¦Enviar por correo
+Exportar relatório¦Export report¦Exportar informe
+Enviar relatório¦Send report¦Enviar informe
+Relatório do Varanda Servidor¦Varanda Servidor report¦Informe de Varanda Servidor
+Relatório salvo.¦Report saved.¦Informe guardado.
+Salvo na pasta Downloads.¦Saved in the Downloads folder.¦Guardado en la carpeta Descargas.
+O que aconteceu:¦What happened:¦Qué pasó:
+Anexe o arquivo {}, que está na pasta Downloads.¦Attach the file {}, which is in the Downloads folder.¦Adjunta el archivo {}, que está en la carpeta Descargas.
+Anexe ao e-mail o arquivo que está em Downloads. Se o e-mail não abriu, envie para {}.¦Attach the file in Downloads to the email. If the email didn't open, send it to {}.¦Adjunta al correo el archivo que está en Descargas. Si el correo no se abrió, envíalo a {}.
+Envie para {}¦Send it to {}¦Envíalo a {}
+Não foi possível criar o relatório: {}¦Couldn't create the report: {}¦No se pudo crear el informe: {}
+Não foi possível salvar o relatório.¦Couldn't save the report.¦No se pudo guardar el informe.
+Não foi possível salvar: {}¦Couldn't save: {}¦No se pudo guardar: {}
+Este aparelho não tem um app de arquivos. Use Enviar por e-mail.¦This device has no files app. Use Send by email.¦Este dispositivo no tiene una app de archivos. Usa Enviar por correo.
+Este aparelho não tem navegador.¦This device has no browser.¦Este dispositivo no tiene navegador.
+Este aparelho não tem navegador. Baixe em github.com/JP-Redes/varanda-roku.¦This device has no browser. Download from github.com/JP-Redes/varanda-roku.¦Este dispositivo no tiene navegador. Descarga en github.com/JP-Redes/varanda-roku.
+a pasta Downloads não foi encontrada¦the Downloads folder was not found¦no se encontró la carpeta Descargas
+pasta do usuário não encontrada¦user folder not found¦no se encontró la carpeta del usuario
+Instalar o Varanda Servidor¦Install Varanda Servidor¦Instalar Varanda Servidor
+Instalar¦Install¦Instalar
+Instalar de novo¦Install again¦Reinstalar
+Instalando¦Installing¦Instalando
+Atualizar¦Update¦Actualizar
+A versão {} já está instalada¦Version {} is already installed¦La versión {} ya está instalada
+Atualizar para a versão {}¦Update to version {}¦Actualizar a la versión {}
+Ele baixa o torrent neste computador e envia o vídeo para a sua TV Roku. Ocupa menos de 2 MB e não pede senha de administrador.¦It downloads the torrent on this computer and sends the video to your Roku TV. It takes less than 2 MB and needs no administrator password.¦Descarga el torrent en esta computadora y envía el vídeo a tu TV Roku. Ocupa menos de 2 MB y no pide contraseña de administrador.
+Atalho na área de trabalho¦Desktop shortcut¦Acceso directo en el escritorio
+Usar sem instalar¦Use without installing¦Usar sin instalar
+Não foi possível instalar: {}¦Couldn't install: {}¦No se pudo instalar: {}
+Não foi possível terminar: {}¦Couldn't finish: {}¦No se pudo terminar: {}
+Toca torrents na TV pelo Varanda¦Plays torrents on the TV through Varanda¦Reproduce torrents en la TV con Varanda
+Remover o Varanda Servidor deste computador? As TVs conectadas também serão esquecidas.¦Remove Varanda Servidor from this computer? The connected TVs will be forgotten too.¦¿Quitar Varanda Servidor de esta computadora? También se olvidarán las TV conectadas.
+O Varanda Servidor foi removido.¦Varanda Servidor was removed.¦Varanda Servidor se quitó.
+Sem rede¦No network¦Sin red
+Conecte este computador à mesma rede da TV.¦Connect this computer to the same network as the TV.¦Conecta esta computadora a la misma red que la TV.
+Conecte este aparelho ao Wi-Fi da TV.¦Connect this device to the TV's Wi-Fi.¦Conecta este dispositivo al Wi-Fi de la TV.
+Pronto para a TV¦Ready for the TV¦Listo para la TV
+Escolha o filme na TV. Você pode fechar esta janela: o servidor continua ligado.¦Choose the movie on the TV. You can close this window: the server stays on.¦Elige la película en la TV. Puedes cerrar esta ventana: el servidor sigue encendido.
+Escolha o filme na TV. O servidor continua ligado com a tela apagada.¦Choose the movie on the TV. The server stays on with the screen off.¦Elige la película en la TV. El servidor sigue encendido con la pantalla apagada.
+Conecte sua TV¦Connect your TV¦Conecta tu TV
+Na TV, abra o Varanda, vá em Ajustes e depois Torrents. Então clique em Conectar aqui.¦On the TV, open Varanda, go to Settings and then Torrents. Then click Connect here.¦En la TV, abre Varanda, ve a Ajustes y luego a Torrents. Después haz clic en Conectar aquí.
+Na TV, abra o Varanda, vá em Ajustes e depois Torrents. Então toque em Conectar aqui.¦On the TV, open Varanda, go to Settings and then Torrents. Then tap Connect here.¦En la TV, abre Varanda, ve a Ajustes y luego a Torrents. Después toca Conectar aquí.
+Conectar¦Connect¦Conectar
+Desconectar¦Disconnect¦Desconectar
+Conectada¦Connected¦Conectada
+Conectado¦Connected¦Conectado
+Confirme na tela da TV¦Confirm on the TV screen¦Confirma en la pantalla de la TV
+Confirme na tela da {}.¦Confirm on the screen of {}.¦Confirma en la pantalla de {}.
+Chamando {}¦Calling {}¦Llamando a {}
+{} não respondeu. Deixe a tela Torrents do Varanda aberta e tente de novo.¦{} didn't answer. Keep Varanda's Torrents screen open and try again.¦{} no respondió. Deja abierta la pantalla Torrents de Varanda e inténtalo de nuevo.
+{} não respondeu. Na TV, abra Ajustes e depois Serviços.¦{} didn't answer. On the TV, open Settings and then Services.¦{} no respondió. En la TV, abre Ajustes y luego Servicios.
+Procurando TVs na rede¦Searching for TVs on the network¦Buscando TV en la red
+Nenhuma TV Roku encontrada.¦No Roku TV found.¦No se encontró ninguna TV Roku.
+Minha TV não apareceu¦My TV didn't show up¦Mi TV no apareció
+Ela precisa estar ligada e na mesma rede. Se mesmo assim não aparecer, digite o IP dela, que fica em Configurações, Rede, Sobre.¦It must be on and on the same network. If it still doesn't show up, type its IP, found in Settings, Network, About.¦Debe estar encendida y en la misma red. Si aun así no aparece, escribe su IP, que está en Configuración, Red, Acerca de.
+Ela precisa estar ligada e no mesmo Wi-Fi. Se mesmo assim não aparecer, digite o IP dela, que fica em Configurações, Rede, Sobre.¦It must be on and on the same Wi-Fi. If it still doesn't show up, type its IP, found in Settings, Network, About.¦Debe estar encendida y en el mismo Wi-Fi. Si aun así no aparece, escribe su IP, que está en Configuración, Red, Acerca de.
+Ela precisa estar na mesma rede. Digite o IP dela, que fica em Configurações, Rede, Sobre.¦It must be on the same network. Type its IP, found in Settings, Network, About.¦Debe estar en la misma red. Escribe su IP, que está en Configuración, Red, Acerca de.
+Ela precisa estar no mesmo Wi-Fi, com a tela Serviços aberta. Se mesmo assim não aparecer, digite o IP dela, que fica em Configurações, Rede, Sobre.¦It must be on the same Wi-Fi, with the Services screen open. If it still doesn't show up, type its IP, found in Settings, Network, About.¦Debe estar en el mismo Wi-Fi, con la pantalla Servicios abierta. Si aun así no aparece, escribe su IP, que está en Configuración, Red, Acerca de.
+Digite o IP como aparece na TV, por exemplo 192.168.0.10.¦Type the IP as shown on the TV, for example 192.168.0.10.¦Escribe la IP como aparece en la TV, por ejemplo 192.168.0.10.
+IP da TV¦TV IP¦IP de la TV
+Sua TV¦Your TV¦Tu TV
+{} TVs¦{} TVs¦{} TV
+Este computador¦This computer¦Esta computadora
+Este aparelho¦This device¦Este dispositivo
+Servidor¦Server¦Servidor
+Ajustes¦Settings¦Ajustes
+Serviços da TV¦TV services¦Servicios de la TV
+Serviços¦Services¦Servicios
+Escolha um serviço, siga os passos e envie daqui, sem digitar com o controle.¦Choose a service, follow the steps and send it from here, with no typing on the remote.¦Elige un servicio, sigue los pasos y envíalo desde aquí, sin escribir con el control.
+Pronta para receber¦Ready to receive¦Lista para recibir
+Tela Serviços aberta¦Services screen open¦Pantalla Servicios abierta
+Usar¦Use¦Usar
+Enviar¦Send¦Enviar
+Enviado para a TV…¦Sent to the TV…¦Enviado a la TV…
+Pedir código¦Get a code¦Pedir código
+Código da TV¦Code from the TV¦Código de la TV
+Abrir página e aprovar¦Open page to approve¦Abrir página y aprobar
+Copiar código¦Copy code¦Copiar código
+Copiado¦Copied¦Copiado
+Código copiado.¦Code copied.¦Código copiado.
+A TV não recebeu. Deixe a tela Serviços aberta nela e tente de novo.¦The TV didn't get it. Keep its Services screen open and try again.¦La TV no lo recibió. Deja abierta su pantalla Servicios e inténtalo de nuevo.
+Para enviar, escolha primeiro a sua TV, no alto desta tela.¦To send, first choose your TV at the top of this screen.¦Para enviar, elige primero tu TV, en la parte de arriba de esta pantalla.
+Para enviar, abra a tela Serviços na TV e toque em Usar, no alto desta página.¦To send, open the Services screen on the TV and tap Use at the top of this page.¦Para enviar, abre la pantalla Servicios en la TV y toca Usar, en la parte de arriba de esta página.
+Primeiro use a sua TV, no alto da tela¦First use your TV, at the top of the screen¦Primero usa tu TV, en la parte de arriba
+Preencha o campo antes de enviar.¦Fill in the field before sending.¦Completa el campo antes de enviar.
+Compartilhar enquanto assiste¦Share while watching¦Compartir mientras ves
+Desligado, este computador só baixa. Ligado, também envia partes do vídeo a outras pessoas, e alguns torrents ficam mais rápidos.¦Off, this computer only downloads. On, it also sends parts of the video to other people, and some torrents get faster.¦Apagado, esta computadora solo descarga. Encendido, también envía partes del vídeo a otras personas, y algunos torrents van más rápido.
+Desligado, este aparelho só baixa. Ligado, também envia partes do vídeo a outras pessoas, e alguns torrents ficam mais rápidos.¦Off, this device only downloads. On, it also sends parts of the video to other people, and some torrents get faster.¦Apagado, este dispositivo solo descarga. Encendido, también envía partes del vídeo a otras personas, y algunos torrents van más rápido.
+Animações¦Animations¦Animaciones
+Procurando quem tem o arquivo¦Looking for who has the file¦Buscando quién tiene el archivo
+Tocando ou pronto para tocar¦Playing or ready to play¦Reproduciendo o listo para reproducir
+{}% do começo¦{}% of the start¦{}% del comienzo
+Começo do vídeo¦Start of the video¦Comienzo del vídeo
+Vídeo da TV¦Video from the TV¦Vídeo de la TV
+{} de {}¦{} of {}¦{} de {}
+velocidade¦speed¦velocidad
+baixado¦downloaded¦descargado
+conexão¦connection¦conexión
+conexões¦connections¦conexiones
+Parar e apagar¦Stop and delete¦Parar y borrar
+Abra o programa de novo.¦Open the program again.¦Abre el programa de nuevo.
+Abra o painel pelo programa, não por este endereço.¦Open the panel from the program, not from this address.¦Abre el panel desde el programa, no desde esta dirección.
+Servidor de torrents do Varanda\n\n  --porta N        porta na rede de casa (padrão 11480)\n  --espaco N       espaço em disco para o vídeo, em GB (padrão 8)\n  --envio N        limite de envio quando compartilhar está ligado, em KB/s (padrão 500)\n  --sem-painel     só o servidor, sem janela e sem navegador\n\nNo Windows:\n  --sem-instalar   abre o servidor sem mostrar a instalação\n  --instalar       instala sem perguntar\n  --desinstalar    remove o programa e os dados (com --silencioso, sem perguntar)¦Varanda torrent server\n\n  --porta N        port on the home network (default 11480)\n  --espaco N       disk space for the video, in GB (default 8)\n  --envio N        upload limit when sharing is on, in KB/s (default 500)\n  --sem-painel     server only, no window and no browser\n\nOn Windows:\n  --sem-instalar   opens the server without showing the installer\n  --instalar       installs without asking\n  --desinstalar    removes the program and its data (with --silencioso, without asking)¦Servidor de torrents de Varanda\n\n  --porta N        puerto en la red de casa (por defecto 11480)\n  --espaco N       espacio en disco para el vídeo, en GB (por defecto 8)\n  --envio N        límite de envío cuando compartir está encendido, en KB/s (por defecto 500)\n  --sem-painel     solo el servidor, sin ventana y sin navegador\n\nEn Windows:\n  --sem-instalar   abre el servidor sin mostrar la instalación\n  --instalar       instala sin preguntar\n  --desinstalar    quita el programa y los datos (con --silencioso, sin preguntar)
+O servidor não ligou: {}\nSe ele já estiver aberto em outra janela, use aquela.¦The server didn't start: {}\nIf it's already open in another window, use that one.¦El servidor no encendió: {}\nSi ya está abierto en otra ventana, usa esa.
+Servidor do Varanda ligado.¦Varanda server is on.¦Servidor de Varanda encendido.
+Na rede de casa: {}¦On the home network: {}¦En la red de casa: {}
+Este computador está sem rede.¦This computer has no network.¦Esta computadora está sin red.
+Painel: {}\nPara desligar, use o painel ou feche o programa.¦Panel: {}\nTo turn it off, use the panel or close the program.¦Panel: {}\nPara apagarlo, usa el panel o cierra el programa.
+Abra o painel pelo endereço acima.¦Open the panel at the address above.¦Abre el panel en la dirección de arriba.
+Na TV, abra o Varanda, vá em Ajustes e depois Serviços. Ela aparece aqui sozinha.¦On the TV, open Varanda, go to Settings and then Services. It shows up here by itself.¦En la TV, abre Varanda, ve a Ajustes y luego a Servicios. Aparece aquí sola.
+Grátis¦Free¦Gratis
+Pago¦Paid¦De pago
+Depende da lista¦Depends on the list¦Depende de la lista
+Addons¦Addons¦Addons
+Trazem os catálogos e as fontes dos vídeos. São os mesmos do Stremio e do Nuvio.¦They bring the catalogs and the video sources. They are the same ones Stremio and Nuvio use.¦Traen los catálogos y las fuentes de los vídeos. Son los mismos de Stremio y Nuvio.
+Na página do addon, escolha as opções e copie o endereço dele. Ele termina em manifest.json.¦On the addon's page, choose the options and copy its address. It ends in manifest.json.¦En la página del addon, elige las opciones y copia su dirección. Termina en manifest.json.
+Cole o endereço aqui e envie.¦Paste the address here and send it.¦Pega la dirección aquí y envíala.
+Ver addons¦See addons¦Ver addons
+Endereço do addon¦Addon address¦Dirección del addon
+https://…/manifest.json¦https://…/manifest.json¦https://…/manifest.json
+Jellyfin¦Jellyfin¦Jellyfin
+Para quem tem filmes e séries em um computador: eles aparecem na TV junto com o resto.¦For people with movies and shows on a computer: they show up on the TV with everything else.¦Para quien tiene películas y series en una computadora: aparecen en la TV junto con el resto.
+Instale o Jellyfin no computador onde os vídeos estão.¦Install Jellyfin on the computer where the videos are.¦Instala Jellyfin en la computadora donde están los vídeos.
+Nesse computador, abra localhost:8096 no navegador, crie seu usuário e escolha as pastas dos vídeos.¦On that computer, open localhost:8096 in the browser, create your user and choose the video folders.¦En esa computadora, abre localhost:8096 en el navegador, crea tu usuario y elige las carpetas de los vídeos.
+Digite aqui o IP desse computador e envie.¦Type that computer's IP here and send it.¦Escribe aquí la IP de esa computadora y envíala.
+Vai aparecer um código. No Jellyfin, clique na sua foto, abra Conexão rápida e digite o código.¦A code will show up. In Jellyfin, click your picture, open Quick Connect and type the code.¦Aparecerá un código. En Jellyfin, haz clic en tu foto, abre Conexión rápida y escribe el código.
+Baixar o Jellyfin¦Download Jellyfin¦Descargar Jellyfin
+Endereço do servidor¦Server address¦Dirección del servidor
+192.168.0.10:8096¦192.168.0.10:8096¦192.168.0.10:8096
+TV ao vivo¦Live TV¦TV en vivo
+Canais do seu provedor ou de uma lista M3U, com guia de programação, busca e favoritos.¦Channels from your provider or an M3U list, with a program guide, search and favorites.¦Canales de tu proveedor o de una lista M3U, con guía de programación, búsqueda y favoritos.
+Tem servidor, usuário e senha (Xtream)? Escreva os três aqui, separados por espaço.¦Do you have a server, username and password (Xtream)? Type all three here, separated by spaces.¦¿Tienes servidor, usuario y contraseña (Xtream)? Escribe los tres aquí, separados por espacios.
+Tem uma lista M3U, ou quer usar uma pública? Cole o endereço dela.¦Do you have an M3U list, or want to use a public one? Paste its address.¦¿Tienes una lista M3U, o quieres usar una pública? Pega su dirección.
+Envie. Cabem até 5.¦Send it. Up to 5 fit.¦Envíala. Caben hasta 5.
+Ver listas públicas¦See public lists¦Ver listas públicas
+Lista ou servidor, usuário e senha¦List, or server, username and password¦Lista o servidor, usuario y contraseña
+http://servidor:8080 usuario senha¦http://server:8080 username password¦http://servidor:8080 usuario contraseña
+Só se os canais ficarem sem a programação. Normalmente ela vem com a lista.¦Only if the channels have no schedule. It normally comes with the list.¦Solo si los canales quedan sin programación. Normalmente viene con la lista.
+Conecte antes a TV ao vivo.¦Connect live TV first.¦Conecta antes la TV en vivo.
+Consiga com o seu provedor o endereço do guia XMLTV. Arquivos .gz não abrem na Roku.¦Get the XMLTV guide address from your provider. Files ending in .gz don't open on Roku.¦Consigue con tu proveedor la dirección de la guía XMLTV. Los archivos .gz no se abren en Roku.
+Sobre o XMLTV¦About XMLTV¦Sobre XMLTV
+Endereço do guia¦Guide address¦Dirección de la guía
+https://…/guia.xml¦https://…/guide.xml¦https://…/guia.xml
+Trakt¦Trakt¦Trakt
+Guarda o histórico do que você termina de ver e mostra sua lista no Início. Vale para o perfil que está aberto na TV.¦Keeps the history of what you finish watching and shows your list on Home. Applies to the profile open on the TV.¦Guarda el historial de lo que terminas de ver y muestra tu lista en Inicio. Vale para el perfil abierto en la TV.
+Crie sua conta em trakt.tv e abra a página de criar aplicativo, no botão abaixo.¦Create your account at trakt.tv and open the page for creating an app, with the button below.¦Crea tu cuenta en trakt.tv y abre la página para crear una aplicación, con el botón de abajo.
+Dê um nome qualquer, escreva urn:ietf:wg:oauth:2.0:oob em Redirect uri e salve.¦Give it any name, type urn:ietf:wg:oauth:2.0:oob in Redirect uri and save.¦Ponle cualquier nombre, escribe urn:ietf:wg:oauth:2.0:oob en Redirect uri y guarda.
+Cole aqui o Client ID e o Client Secret, nessa ordem, separados por espaço, e envie.¦Paste the Client ID and the Client Secret here, in that order, separated by a space, and send.¦Pega aquí el Client ID y el Client Secret, en ese orden, separados por un espacio, y envía.
+Vai aparecer um código. Abra a página, confira o código e aprove.¦A code will show up. Open the page, check the code and approve.¦Aparecerá un código. Abre la página, revisa el código y aprueba.
+Criar aplicativo¦Create an app¦Crear aplicación
+Client ID e Client Secret¦Client ID and Client Secret¦Client ID y Client Secret
+os dois, com espaço¦both, with a space¦los dos, con espacio
+Simkl¦Simkl¦Simkl
+Guarda o histórico do que você termina de ver. Vale para o perfil que está aberto na TV.¦Keeps the history of what you finish watching. Applies to the profile open on the TV.¦Guarda el historial de lo que terminas de ver. Vale para el perfil abierto en la TV.
+Crie sua conta em simkl.com e abra a página de criar aplicativo, no botão abaixo.¦Create your account at simkl.com and open the page for creating an app, with the button below.¦Crea tu cuenta en simkl.com y abre la página para crear una aplicación, con el botón de abajo.
+Dê um nome qualquer, salve e copie o Client ID.¦Give it any name, save and copy the Client ID.¦Ponle cualquier nombre, guarda y copia el Client ID.
+Cole o Client ID aqui e envie.¦Paste the Client ID here and send it.¦Pega el Client ID aquí y envíalo.
+Client ID¦Client ID¦Client ID
+letras e números¦letters and numbers¦letras y números
+Notas do MDBList¦MDBList ratings¦Notas de MDBList
+Mostra as notas do Rotten Tomatoes, Metacritic, Letterboxd e outras na página do título.¦Shows ratings from Rotten Tomatoes, Metacritic, Letterboxd and others on the title page.¦Muestra las notas de Rotten Tomatoes, Metacritic, Letterboxd y otras en la página del título.
+Entre em mdblist.com e crie sua conta.¦Go to mdblist.com and create your account.¦Entra en mdblist.com y crea tu cuenta.
+No site, abra Preferences e procure API Access. Crie a chave e copie.¦On the site, open Preferences and find API Access. Create the key and copy it.¦En el sitio, abre Preferences y busca API Access. Crea la clave y cópiala.
+Cole a chave aqui e envie.¦Paste the key here and send it.¦Pega la clave aquí y envíala.
+Abrir o MDBList¦Open MDBList¦Abrir MDBList
+Chave (API Key)¦Key (API Key)¦Clave (API Key)
+TMDB¦TMDB¦TMDB
+Abre as pastas de coleções que usam o TMDB. Sem elas, não faz falta.¦Opens collection folders that use TMDB. Without them, you don't need it.¦Abre las carpetas de colecciones que usan TMDB. Sin ellas, no hace falta.
+Entre em themoviedb.org e crie sua conta.¦Go to themoviedb.org and create your account.¦Entra en themoviedb.org y crea tu cuenta.
+Em Configurações, abra API, peça uma chave e copie a Chave da API.¦In Settings, open API, request a key and copy the API Key.¦En Configuración, abre API, pide una clave y copia la Clave de la API.
+Abrir o TMDB¦Open TMDB¦Abrir TMDB
+Chave da API¦API Key¦Clave de la API
+32 letras e números¦32 letters and numbers¦32 letras y números
+Coleções de um arquivo¦Collections from a file¦Colecciones de un archivo
+Pastas de catálogos no Início. As da sua conta Nuvio já aparecem sozinhas.¦Catalog folders on Home. The ones in your Nuvio account already show up by themselves.¦Carpetas de catálogos en Inicio. Las de tu cuenta Nuvio ya aparecen solas.
+Publique em um endereço o arquivo JSON exportado pelo Nuvio, ou use um que alguém publicou.¦Publish the JSON file exported by Nuvio at an address, or use one that someone published.¦Publica en una dirección el archivo JSON exportado por Nuvio, o usa uno que alguien publicó.
+Abrir o Nuvio¦Open Nuvio¦Abrir Nuvio
+Endereço do arquivo¦File address¦Dirección del archivo
+https://…/colecoes.json¦https://…/collections.json¦https://…/colecciones.json
+Real-Debrid¦Real-Debrid¦Real-Debrid
+Baixa o torrent nos servidores dele e entrega o vídeo pronto, sem nada ligado em casa.¦Downloads the torrent on its servers and delivers the video ready to play, with nothing running at home.¦Descarga el torrent en sus servidores y entrega el vídeo listo, sin nada encendido en casa.
+Crie a conta e assine no site.¦Create the account and subscribe on the site.¦Crea la cuenta y suscríbete en el sitio.
+Peça o código aqui.¦Get the code here.¦Pide el código aquí.
+Abra a página, digite o código e aprove.¦Open the page, type the code and approve.¦Abre la página, escribe el código y aprueba.
+Criar conta¦Create account¦Crear cuenta
+TorBox¦TorBox¦TorBox
+Faz o mesmo que o Real-Debrid. A TV usa um serviço desses por vez.¦Does the same as Real-Debrid. The TV uses one of these services at a time.¦Hace lo mismo que Real-Debrid. La TV usa uno de estos servicios a la vez.
+Abra a página, confira o código e aprove.¦Open the page, check the code and approve.¦Abre la página, revisa el código y aprueba.
+Premiumize¦Premiumize¦Premiumize
+Na página Account, copie a API key.¦On the Account page, copy the API key.¦En la página Account, copia la API key.
+Abrir o Premiumize¦Open Premiumize¦Abrir Premiumize
+Chave (API key)¦Key (API key)¦Clave (API key)
+Vídeos e canais¦Videos and channels¦Videos y canales
+Torrents¦Torrents¦Torrents
+Catálogos e notas¦Catalogs and ratings¦Catálogos y notas
+Histórico¦History¦Historial
+Telas¦Screens¦Pantallas
+Cancelar¦Cancel¦Cancelar
+Limpar¦Clear¦Limpiar
+Abrir no navegador¦Open in the browser¦Abrir en el navegador
+O vídeo não abriu¦The video didn't open¦El video no se abrió
+O servidor continua ligado.¦The server is still on.¦El servidor sigue encendido.
+Falta espaço em disco neste aparelho. Libere espaço e abra o vídeo de novo na TV.¦This device is out of space. Free up some space and open the video again on the TV.¦Falta espacio en este dispositivo. Libera espacio y abre el video de nuevo en la TV.
+Falta espaço em disco neste computador. Libere espaço e abra o vídeo de novo na TV.¦This computer is out of disk space. Free up some space and open the video again on the TV.¦Falta espacio en el disco de esta computadora. Libera espacio y abre el video de nuevo en la TV.
+Este torrent não tem vídeo. Na TV, escolha outra fonte.¦This torrent has no video. On the TV, choose another source.¦Este torrent no tiene video. En la TV, elige otra fuente.
+Este tipo de torrent ainda não é aceito. Na TV, escolha outra fonte.¦This kind of torrent isn't supported yet. On the TV, choose another source.¦Este tipo de torrent todavía no se admite. En la TV, elige otra fuente.
+Este torrent falhou. Na TV, escolha outra fonte.¦This torrent failed. On the TV, choose another source.¦Este torrent falló. En la TV, elige otra fuente.
+Não funcionou. Tente de novo.¦That didn't work. Try again.¦No funcionó. Inténtalo de nuevo.
+Sem resposta do servidor. Tentando de novo…¦No answer from the server. Trying again…¦Sin respuesta del servidor. Intentando de nuevo…
+Desligar o servidor?¦Turn off the server?¦¿Apagar el servidor?
+O vídeo que está aberto para na TV.¦The video that is open stops on the TV.¦El video que está abierto se detiene en la TV.
+Parar o vídeo?¦Stop the video?¦¿Detener el video?
+Ele para na TV, e o que já foi baixado é apagado deste aparelho.¦It stops on the TV, and what was already downloaded is deleted from this device.¦Se detiene en la TV, y lo que ya se descargó se borra de este dispositivo.
+Desligar o servidor? O vídeo que está aberto para na TV.¦Turn off the server? The video that is open stops on the TV.¦¿Apagar el servidor? El video que está abierto se detiene en la TV.
+Parar o vídeo? Ele para na TV, e o que já foi baixado é apagado deste computador.¦Stop the video? It stops on the TV, and what was already downloaded is deleted from this computer.¦¿Detener el video? Se detiene en la TV, y lo que ya se descargó se borra de esta computadora.
+Sair do Varanda Servidor? O vídeo que está aberto para na TV.¦Quit Varanda Servidor? The video that is open stops on the TV.¦¿Salir de Varanda Servidor? El video que está abierto se detiene en la TV.

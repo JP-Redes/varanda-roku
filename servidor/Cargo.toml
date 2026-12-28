@@ -1,0 +1,27 @@
+[package]
+name = "varanda-servidor"
+version = "1.0.0"
+edition = "2021"
+description = "Servidor de torrents do Varanda: baixa e entrega o vídeo para a Roku na rede de casa."
+license = "GPL-3.0-only"
+publish = false
+
+# Sem dependências: tudo sai da biblioteca padrão.
+[dependencies]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+# `as_chunks` devolve também o resto, que aqui nunca interessa.
+chunks_exact_to_as_chunks = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+strip = true
+
+[profile.test]
+opt-level = 2

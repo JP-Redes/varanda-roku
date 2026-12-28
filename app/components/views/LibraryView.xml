@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LibraryView" extends="BaseView">
+    <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="LibraryView.brs" />
+    <children>
+        <Menu id="menu" />
+        <Label id="name" translation="[97,150]" width="1100" color="0xFFFFFFFF" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="36" /></Label>
+        <MarkupList id="cloud" translation="[1223,135]" itemComponentName="ListItem" itemSize="[600,66]" numRows="1" drawFocusFeedback="false" visible="false" />
+        <MarkupGrid id="grid" translation="[85,213]" itemComponentName="PosterItem" numColumns="7" numRows="3" itemSize="[249,354]" itemSpacing="[0,0]" drawFocusFeedback="false" />
+        <Aviso id="help" translation="[960,360]" visible="false" />
+    </children>
+</component>

@@ -1,0 +1,13 @@
+{
+  "name": "varanda-roku",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "lint": "bsc --project bsconfig.json",
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "brighterscript": "0.73.10",
+    "brs-node": "2.7.3"
+  }
+}

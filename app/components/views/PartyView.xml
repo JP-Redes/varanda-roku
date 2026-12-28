@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PartyView" extends="BaseView">
+    <script type="text/brightscript" uri="pkg:/source/party.brs" />
+    <script type="text/brightscript" uri="PartyView.brs" />
+    <children>
+        <Label translation="[96,54]" width="1100" color="0xFFFFFFFF" text="Assistir junto"><Font role="font" uri="pkg:/fonts/display.ttf" size="75" /></Label>
+        <Label id="codeLabel" translation="[1224,54]" width="600" color="0xFFFFFFB3" horizAlign="right" text="Código da sala" visible="false"><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+        <Label id="code" translation="[1224,87]" width="600" color="0xFFFFFFFF" horizAlign="right" visible="false"><Font role="font" uri="pkg:/fonts/display.ttf" size="75" /></Label>
+        <Label id="about" translation="[96,156]" width="1080" color="0xFFFFFFB3"><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+        <MarkupList id="list" translation="[96,246]" itemComponentName="ListItem" itemSize="[1728,132]" itemSpacing="[0,15]" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Espera id="wait" translation="[960,900]" visible="false" />
+    </children>
+</component>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="TorrentView" extends="BaseView">
+    <script type="text/brightscript" uri="pkg:/source/qr.brs" />
+    <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="TorrentView.brs" />
+    <children>
+        <Label translation="[96,54]" width="900" color="0xFFFFFFFF" text="Torrents"><Font role="font" uri="pkg:/fonts/display.ttf" size="75" /></Label>
+        <Label id="about" translation="[96,156]" width="1728" color="0xFFFFFFB3" text="A Roku não baixa torrents sozinha. Escolha quem faz isso por ela."><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+        <MarkupList id="list" translation="[96,246]" itemComponentName="ListItem" itemSize="[1080,177]" itemSpacing="[0,15]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Group id="steps" translation="[1236,246]">
+            <Poster uri="pkg:/images/cartao.9.png" width="588" height="771" blendColor="0x1A1D24FF" />
+            <Label translation="[42,36]" width="504" color="0xFFFFFFFF" text="Ligar o servidor"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label translation="[42,96]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="3" text="1. Baixe o Varanda Servidor no computador ou no Android."><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+            <Rectangle id="paper" translation="[42,183]" color="0xFFFFFFFF" />
+            <Label translation="[42,570]" width="504" color="0xFFFFFFB3" wrap="true" lineSpacing="3" text="2. Abra o servidor na mesma rede da TV e, com esta tela aberta, escolha a TV e use Conectar.&#10;3. Confirme aqui na TV."><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+        </Group>
+    </children>
+</component>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Espera" extends="Group">
+    <interface>
+        <field id="mode" type="string" onChange="onMode" />
+    </interface>
+    <script type="text/brightscript" uri="Espera.brs" />
+    <children>
+        <Group id="turn">
+            <Poster uri="pkg:/images/espera_v.png" width="132" height="132" translation="[-66,-66]" />
+            <Poster id="lamp" uri="pkg:/images/ponto.png" width="30" height="30" translation="[-15,-42.6]" blendColor="0xFFB547FF" />
+        </Group>
+        <Animation id="dance" duration="2.6" repeat="true" easeFunction="linear">
+            <Vector2DFieldInterpolator key="[0,0.025,0.05,0.075,0.1,0.125,0.15,0.175,0.2,0.2125,0.225,0.2375,0.25,0.2625,0.275,0.2875,0.3,0.3063,0.3125,0.3187,0.325,0.3312,0.3375,0.3438,0.35,1]" keyValue="[[-15,-42.6],[-15,-57.3],[-15,-67.8],[-15,-74.1],[-15,-76.2],[-15,-74.1],[-15,-67.8],[-15,-57.3],[-15,-42.6],[-15,-46.275],[-15,-48.9],[-15,-50.475],[-15,-51],[-15,-50.475],[-15,-48.9],[-15,-46.275],[-15,-42.6],[-15,-43.5188],[-15,-44.175],[-15,-44.5688],[-15,-44.7],[-15,-44.5688],[-15,-44.175],[-15,-43.5188],[-15,-42.6],[-15,-42.6]]" fieldToInterp="lamp.translation" />
+            <FloatFieldInterpolator key="[0,0.4,0.4225,0.445,0.4675,0.49,0.5125,0.535,0.5575,0.58,0.78,0.8025,0.825,0.8475,0.87,0.8925,0.915,0.9375,0.96,1]" keyValue="[0,0,0.0675,0.2454,0.497,0.7854,1.0738,1.3254,1.5033,1.5708,1.5708,1.5033,1.3254,1.0738,0.7854,0.497,0.2454,0.0675,0,0]" fieldToInterp="turn.rotation" />
+        </Animation>
+    </children>
+</component>

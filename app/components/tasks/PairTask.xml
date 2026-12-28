@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PairTask" extends="Task">
+    <interface>
+        <field id="port" type="integer" value="8099" />
+        <field id="pin" type="string" />
+        <field id="title" type="string" value="Adicionar addon" />
+        <field id="lead" type="string" value="Cole o endereço do addon e confirme na TV." />
+        <field id="label" type="string" value="Endereço do addon" />
+        <field id="example" type="string" value="https://…/manifest.json" />
+        <field id="address" type="string" />
+        <field id="submitted" type="string" alwaysNotify="true" />
+        <field id="desk" type="boolean" value="false" />
+        <field id="allowed" type="string" />
+        <field id="waiting" type="string" />
+        <field id="board" type="string" />
+        <field id="knock" type="assocarray" alwaysNotify="true" />
+        <field id="order" type="assocarray" alwaysNotify="true" />
+        <field id="offer" type="assocarray" alwaysNotify="true" />
+        <field id="stop" type="boolean" value="false" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/addons.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="PairTask.brs" />
+</component>

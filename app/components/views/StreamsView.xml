@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="StreamsView" extends="BaseView">
+    <script type="text/brightscript" uri="StreamsView.brs" />
+    <children>
+        <Poster id="back0" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster id="back1" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster id="shade" uri="pkg:/images/shade.png" width="1920" height="1080" />
+        <Rectangle width="1920" height="1080" color="0x0C0D10A6" />
+        <Label id="title" translation="[96,48]" width="1728" color="0xFFFFFFFF" height="90" vertAlign="bottom"><Font role="font" uri="pkg:/fonts/display.ttf" size="75" /></Label>
+        <Label id="episode" translation="[96,150]" width="1200" color="0xFFFFFFD9" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+        <Label id="filter" translation="[1200,150]" width="624" color="0xFFFFFFFF" horizAlign="right"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+        <MarkupList id="list" translation="[96,234]" itemComponentName="ListItem" itemSize="[1728,156]" itemSpacing="[0,15]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        <Aviso id="help" translation="[960,390]" width="1440" visible="false" />
+        <Label id="note" translation="[96,990]" width="1728" color="0xFFFFFFB3" ><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
+        <Carregando id="loader" visible="false" />
+    </children>
+</component>

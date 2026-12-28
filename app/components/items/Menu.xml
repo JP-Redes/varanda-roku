@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Menu no alto da tela, comum ao Início, Buscar, TV ao vivo, Biblioteca e Ajustes. Recebe o foco inteiro. -->
+<component name="Menu" extends="Group">
+    <interface>
+        <!-- Id da seção aberta e, a cada OK, o da escolhida. -->
+        <field id="current" type="string" onChange="onCurrent" />
+        <field id="chosen" type="string" alwaysNotify="true" />
+        <field id="pointed" type="string" />
+        <function name="refresh" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="Menu.brs" />
+    <children>
+        <Poster uri="pkg:/images/logo_menu.png" translation="[97,66]" width="205" height="34" />
+        <Group id="tabs" />
+        <Avatar id="me" translation="[1596,56]" size="54" round="true" visible="false" />
+        <Label id="clock" translation="[1623,54]" width="200" height="58" color="0xFFFFFFFF" horizAlign="right" vertAlign="center" />
+        <Animation id="reveal" duration="0.25" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="settings.opacity" />
+        </Animation>
+        <Timer id="minute" duration="10" repeat="true" />
+    </children>
+</component>

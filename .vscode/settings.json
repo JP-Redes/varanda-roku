@@ -1,0 +1,6 @@
+{
+    "brightscript.bsdk": "node_modules/brighterscript",
+    "brightscript.outputPanelStartupBehavior": "show",
+    "[brightscript]": { "editor.formatOnSave": false },
+    "search.exclude": { "out": true, "servidor/pronto": true }
+}

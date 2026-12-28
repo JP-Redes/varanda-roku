@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Fatos" extends="Group">
+    <interface>
+        <field id="text" type="string" onChange="onChange" />
+        <field id="rating" type="string" onChange="onChange" />
+        <field id="width" type="float" value="1200" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/addons.brs" />
+    <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="Fatos.brs" />
+    <children>
+        <Poster id="star" uri="pkg:/images/ic_estrela.png" translation="[0,3]" width="30" height="30" visible="false" />
+        <Label id="score" translation="[39,0]" color="0xFFFFFFFF" visible="false" />
+        <Label id="line" color="0xFFFFFFD9" />
+    </children>
+</component>
