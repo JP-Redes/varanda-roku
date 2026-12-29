@@ -91,7 +91,8 @@ No Windows e no celular, com TVs de exemplo.
 | Tecla | No player |
 |---|---|
 | OK | Aciona o botão ou pausa; com **Pular abertura** na tela, pula |
-| Esquerda e direita | Troca de botão; na barra, salta 10 segundos |
+| Esquerda e direita | Troca de botão; na barra, salta 10 segundos, e cada toque seguido salta mais |
+| Segurar esquerda ou direita, na barra | Percorre o vídeo cada vez mais rápido |
 | Avançar e retroceder | Salta 30 segundos |
 | `*` | Áudio e legendas |
 | Cima e baixo, na TV ao vivo | Troca de canal |
@@ -131,6 +132,7 @@ A estrutura e as regras do código estão em [Arquitetura](https://github.com/JP
 - [NuvioTV](https://github.com/NuvioMedia/NuvioTV), da NuvioMedia: referência de funcionamento e serviço de conta.
 - [TMDB](https://www.themoviedb.org): textos em português. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
 - [IntroDB](https://introdb.app): tempos de abertura, resumo e créditos, marcados pela comunidade.
+- **ene**, da comunidade no Discord: sugeriu o avanço que acelera ao segurar o botão e cresce a cada toque.
 - [AniSkip](https://aniskip.com): tempos de abertura dos animes, marcados pela comunidade.
 - [Figtree](https://github.com/erikdkennedy/figtree), de Erik Kennedy: fonte dos textos, sob a licença OFL.
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts): fonte do nome e dos títulos do Varanda Servidor, sob a licença OFL.

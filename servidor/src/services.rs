@@ -165,6 +165,9 @@ pub const GUIDES: [Guide; 12] = [
     },
 ];
 
+/// Quantas TVs cabem na lista.
+const MAX_TVS: usize = 16;
+
 /// A TV vista daqui.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Door {
@@ -210,6 +213,8 @@ struct Inner {
     /// TV em uso, enquanto a tela dela continuar aberta.
     open: Option<IpAddr>,
     searched: Option<Instant>,
+    /// Endereço do Jellyfin que a pessoa mandou daqui: a única página dele que pode ser aberta.
+    jellyfin: String,
     asking: bool,
 }
 
@@ -217,6 +222,39 @@ pub struct Desk {
     name: String,
     port: u16,
     inner: Mutex<Inner>,
+}
+
+impl Inner {
+    /// O resultado de uma procura: sai quem não está mais atendendo, para a lista não crescer para sempre.
+    fn found(&mut self, found: Vec<Tv>) {
+        let (chosen, open) = (self.chosen, self.open);
+        self.state.tvs.retain(|(tv, door)| *door != Door::Closed || Some(tv.ip) == chosen || Some(tv.ip) == open || found.iter().any(|new| new.ip == tv.ip));
+        for tv in found {
+            if self.state.tvs.len() >= MAX_TVS {
+                break;
+            }
+            if !self.state.tvs.iter().any(|(known, _)| known.ip == tv.ip) {
+                self.state.tvs.push((tv, Door::Closed));
+            }
+        }
+        self.forget_keys();
+    }
+
+    /// A TV que a pessoa digitou entra mesmo com a lista cheia.
+    fn add(&mut self, tv: Tv) {
+        if self.state.tvs.len() >= MAX_TVS {
+            if let Some(at) = self.state.tvs.iter().rposition(|(old, _)| Some(old.ip) != self.open) {
+                self.state.tvs.remove(at);
+            }
+        }
+        self.state.tvs.push((tv, Door::Closed));
+        self.forget_keys();
+    }
+
+    fn forget_keys(&mut self) {
+        let tvs = &self.state.tvs;
+        self.keys.retain(|ip, _| tvs.iter().any(|(tv, _)| tv.ip == *ip));
+    }
 }
 
 impl Desk {
@@ -242,11 +280,7 @@ impl Desk {
             thread::spawn(move || {
                 let found = roku::discover();
                 let mut inner = lock(&desk.inner);
-                for tv in found {
-                    if !inner.state.tvs.iter().any(|(known, _)| known.ip == tv.ip) {
-                        inner.state.tvs.push((tv, Door::Closed));
-                    }
-                }
+                inner.found(found);
                 inner.state.searching = false;
                 inner.searched = Some(Instant::now());
             });
@@ -266,8 +300,10 @@ impl Desk {
             let inner = lock(&self.inner);
             inner.open.map_or_else(|| inner.state.tvs.iter().map(|(tv, _)| tv.ip).collect(), |ip| vec![ip])
         };
+        let jellyfin = lock(&self.inner).jellyfin.clone();
         let answers: Vec<(IpAddr, Door, Option<Board>)> = thread::scope(|scope| {
-            let asks: Vec<_> = ips.into_iter().map(|ip| scope.spawn(move || self.ask(ip))).collect();
+            let jellyfin = jellyfin.as_str();
+            let asks: Vec<_> = ips.into_iter().map(|ip| scope.spawn(move || self.ask(ip, jellyfin))).collect();
             asks.into_iter().filter_map(|ask| ask.join().ok()).collect()
         });
         let mut inner = lock(&self.inner);
@@ -290,9 +326,9 @@ impl Desk {
         }
     }
 
-    fn ask(&self, ip: IpAddr) -> (IpAddr, Door, Option<Board>) {
+    fn ask(&self, ip: IpAddr, jellyfin: &str) -> (IpAddr, Door, Option<Board>) {
         match self.call(ip, "GET", "") {
-            Some((200, text)) => (ip, Door::Open, Some(read_board(&text))),
+            Some((200, text)) => (ip, Door::Open, Some(read_board(&text, jellyfin))),
             Some((401, text)) => (ip, if text.trim() == "wait=1" { Door::Waiting } else { Door::Ask }, None),
             _ => (ip, Door::Closed, None),
         }
@@ -308,7 +344,7 @@ impl Desk {
         let known = lock(&self.inner).state.tvs.iter().any(|(tv, _)| tv.ip == ip);
         if !known {
             let Some(tv) = roku::identify(ip) else { return false };
-            lock(&self.inner).state.tvs.push((tv, Door::Closed));
+            lock(&self.inner).add(tv);
         }
         let answered = self.call(ip, "POST", &format!("action=entrar&name={}", http::escape(&self.name))).is_some_and(|(status, _)| status == 200);
         if answered {
@@ -329,6 +365,9 @@ impl Desk {
     pub fn send(&self, service: &str, text: &str) -> bool {
         let Some(guide) = GUIDES.iter().find(|g| g.id == service) else { return false };
         let Some(ip) = lock(&self.inner).open else { return false };
+        if service == "jellyfin" {
+            lock(&self.inner).jellyfin = text.trim().into();
+        }
         let body = format!("action=conectar&service={}&text={}", guide.id, http::escape(text.trim()));
         let received = self.call(ip, "POST", &body).is_some_and(|(status, _)| status == 200);
         // O texto pode ser uma chave: fica fora dos registros.
@@ -380,7 +419,7 @@ pub fn guides_json(lang: Lang) -> String {
     format!(r#"{{"passoTv":{},"guias":[{}]}}"#, json(TV_STEP), list.join(","))
 }
 
-fn read_board(text: &str) -> Board {
+fn read_board(text: &str, jellyfin: &str) -> Board {
     let known = |id: &str| GUIDES.iter().map(|g| g.id).find(|known| *known == id);
     let mut board = Board::default();
     let (mut service, mut code, mut link) = (None, String::new(), String::new());
@@ -394,24 +433,38 @@ fn read_board(text: &str) -> Board {
             _ => {}
         }
     }
-    board.login = service.filter(|_| !code.is_empty()).map(|service| Login { service, code, link: safe_link(service, link) });
+    board.login = service.filter(|_| !code.is_empty()).map(|service| Login { service, code, link: safe_link(service, link, jellyfin) });
     board
 }
 
 /// O endereço vem da rede e será aberto no navegador: só vale o do próprio serviço.
-fn safe_link(service: &str, link: String) -> String {
+/// O Jellyfin fica no endereço que a própria pessoa mandou (`jellyfin`), e a TV não pode trocá-lo por outro.
+fn safe_link(service: &str, link: String, jellyfin: &str) -> String {
     let plain = link.len() <= 500 && link.bytes().all(|b| b.is_ascii_alphanumeric() || b"/:._-?=&#%~+".contains(&b));
     let hosts: &[&str] = match service {
         "simkl" => &["simkl.com", "www.simkl.com"],
         "trakt" => &["trakt.tv", "www.trakt.tv"],
         "realdebrid" => &["real-debrid.com"],
         "torbox" => &["torbox.app", "tor.box"],
-        // O Jellyfin fica no endereço que a própria pessoa digitou.
-        "jellyfin" if plain && (link.starts_with("http://") || link.starts_with("https://")) => return link,
+        "jellyfin" if plain && same_server(&link, jellyfin) => return link,
         _ => &[],
     };
     let host = link.strip_prefix("https://").and_then(|rest| rest.split(['/', '?', '#']).next()).unwrap_or_default();
     if plain && hosts.contains(&host) { link } else { String::new() }
+}
+
+/// `link` abre no servidor que a pessoa digitou? Como na TV, sem `http` e sem porta vale a porta 8096.
+fn same_server(link: &str, typed: &str) -> bool {
+    let split = |text: &str| {
+        let text = text.trim().to_ascii_lowercase();
+        let (scheme, rest) = text.split_once("://").map_or((String::new(), text.clone()), |(scheme, rest)| (scheme.into(), rest.into()));
+        (scheme, rest.split(['/', '?', '#']).next().unwrap_or_default().to_string())
+    };
+    let ((scheme, server), (typed_scheme, typed)) = (split(link), split(typed));
+    if !matches!(scheme.as_str(), "http" | "https") || typed.is_empty() || server.contains('@') {
+        return false;
+    }
+    if typed_scheme.is_empty() { server == typed || server == format!("{typed}:8096") } else { (scheme, server) == (typed_scheme, typed) }
 }
 
 #[cfg(test)]
@@ -421,20 +474,60 @@ mod tests {
 
     #[test]
     fn reads_what_the_tv_tells() {
-        let board = read_board("note=Ol%C3%A1%20%26%20at%C3%A9&on=mdblist&on=torbox&on=outro&login=simkl&code=AB-12&link=https%3A%2F%2Fsimkl.com%2Fpin%2FAB-12");
+        let board = read_board("note=Ol%C3%A1%20%26%20at%C3%A9&on=mdblist&on=torbox&on=outro&login=simkl&code=AB-12&link=https%3A%2F%2Fsimkl.com%2Fpin%2FAB-12", "");
         assert_eq!((board.note.as_str(), board.on.as_slice()), ("Olá & até", ["mdblist", "torbox"].as_slice()));
         assert_eq!(board.login, Some(Login { service: "simkl", code: "AB-12".into(), link: "https://simkl.com/pin/AB-12".into() }));
-        assert_eq!(read_board("login=simkl&code=<b>").login, None);
+        assert_eq!(read_board("login=simkl&code=<b>", "").login, None);
     }
 
     #[test]
     fn opens_only_pages_of_the_service() {
         for (service, good) in [("simkl", "https://simkl.com/pin/AB"), ("trakt", "https://trakt.tv/activate/AB12"), ("torbox", "https://torbox.app/oauth/device?app=Varanda&code=1"), ("jellyfin", "http://192.168.0.10:8096/web/#/quickconnect")] {
-            assert_eq!(safe_link(service, good.into()), good);
+            assert_eq!(safe_link(service, good.into(), "192.168.0.10"), good);
         }
         for (service, bad) in [("simkl", "https://simkl.com.mal.com/"), ("simkl", "https://simkl.com@mal.com/"), ("simkl", "http://simkl.com/"), ("jellyfin", "file:///c:/a"), ("jellyfin", "calc.exe"), ("jellyfin", "http://a/\" x"), ("mdblist", "https://mdblist.com/")] {
-            assert_eq!(safe_link(service, bad.into()), "", "{bad}");
+            assert_eq!(safe_link(service, bad.into(), "192.168.0.10"), "", "{bad}");
         }
+    }
+
+    #[test]
+    fn the_jellyfin_page_is_the_one_that_was_typed() {
+        for (typed, link) in [
+            ("192.168.0.10", "http://192.168.0.10:8096/web/#/quickconnect"),
+            ("192.168.0.10:9000", "http://192.168.0.10:9000/web/#/quickconnect"),
+            ("Casa.Exemplo.org", "https://casa.exemplo.org/web/#/quickconnect"),
+            ("https://casa.org/jelly", "https://casa.org/jelly/web/#/quickconnect"),
+        ] {
+            assert_eq!(safe_link("jellyfin", link.into(), typed), link);
+        }
+        for (typed, link) in [
+            ("", "http://192.168.0.10:8096/web/"),
+            ("192.168.0.10", "http://192.168.0.66:8096/web/"),
+            ("192.168.0.10", "http://192.168.0.10:80/web/"),
+            ("https://casa.org", "http://casa.org/web/"),
+            ("https://casa.org", "https://casa.org@mal.com/web/"),
+            ("https://casa.org", "https://casa.org.mal.com/web/"),
+        ] {
+            assert_eq!(safe_link("jellyfin", link.into(), typed), "", "{typed} {link}");
+        }
+    }
+
+    #[test]
+    fn the_list_of_tvs_does_not_grow_forever() {
+        let tv = |end: u8| Tv { ip: IpAddr::from([192, 168, 0, end]), name: "Sala".into() };
+        let mut inner = Inner::default();
+        for round in 0..10 {
+            inner.found((0..16).map(|i| tv(round * 16 + i)).collect());
+            inner.keys.insert(tv(round * 16).ip, String::new());
+            assert!(inner.state.tvs.len() <= MAX_TVS && inner.keys.len() <= MAX_TVS);
+        }
+        assert_eq!(inner.state.tvs[0].0, tv(144), "só ficam as que ainda respondem");
+        inner.state.tvs[3].1 = Door::Open;
+        inner.open = Some(tv(147).ip);
+        inner.add(tv(250));
+        assert!(inner.state.tvs.len() == MAX_TVS && inner.state.tvs.iter().any(|(t, _)| *t == tv(250)));
+        inner.found(Vec::new());
+        assert_eq!(inner.state.tvs.iter().map(|(t, _)| t.clone()).collect::<Vec<_>>(), [tv(147)]);
     }
 
     /// Outro aparelho da rede diz que é uma TV que já deixou configurar: não pode receber nada, nem a chave da TV escolhida.

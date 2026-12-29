@@ -243,23 +243,64 @@ extern "system" {
     pub fn GlobalUnlock(memory: Handle) -> i32;
 }
 
-// Com MinGW, quem liga esta biblioteca é o build.rs.
-#[cfg_attr(target_env = "msvc", link(name = "dwmapi"))]
+#[link(name = "kernel32")]
 extern "system" {
-    pub fn DwmSetWindowAttribute(hwnd: Handle, attribute: u32, value: *const c_void, size: u32) -> i32;
+    fn SetDefaultDllDirectories(flags: u32) -> i32;
+    fn LoadLibraryExW(name: *const u16, file: Handle, flags: u32) -> Handle;
+    fn GetProcAddress(library: Handle, name: *const u8) -> Handle;
 }
 
-#[link(name = "winhttp")]
-extern "system" {
-    pub fn WinHttpOpen(agent: *const u16, access: u32, proxy: *const u16, bypass: *const u16, flags: u32) -> Handle;
-    pub fn WinHttpSetTimeouts(handle: Handle, resolve: i32, connect: i32, send: i32, receive: i32) -> i32;
-    pub fn WinHttpConnect(session: Handle, host: *const u16, port: u16, reserved: u32) -> Handle;
-    pub fn WinHttpOpenRequest(connection: Handle, verb: *const u16, path: *const u16, version: *const u16, referrer: *const u16, accept: Handle, flags: u32) -> Handle;
-    pub fn WinHttpSendRequest(request: Handle, headers: *const u16, count: u32, body: Handle, size: u32, total: u32, context: usize) -> i32;
-    pub fn WinHttpReceiveResponse(request: Handle, reserved: Handle) -> i32;
-    pub fn WinHttpQueryHeaders(request: Handle, level: u32, name: *const u16, buffer: *mut c_void, size: *mut u32, index: *mut u32) -> i32;
-    pub fn WinHttpReadData(request: Handle, buffer: *mut c_void, size: u32, read: *mut u32) -> i32;
-    pub fn WinHttpCloseHandle(handle: Handle) -> i32;
+/// LOAD_LIBRARY_SEARCH_SYSTEM32
+const SYSTEM_FOLDER: u32 = 0x800;
+
+/// As DLLs passam a vir só da pasta do sistema: o instalador roda em Downloads, onde outra com o mesmo nome poderia estar.
+pub fn only_system_libraries() {
+    // SAFETY: chamada sem ponteiros.
+    unsafe { SetDefaultDllDirectories(SYSTEM_FOLDER) };
+}
+
+/// Endereço de uma função do sistema; zero se ela não existe neste Windows.
+fn system_function(library: &str, name: &str) -> usize {
+    // SAFETY: textos terminados em zero. A biblioteca fica aberta até o fim do programa.
+    unsafe {
+        let library = LoadLibraryExW(wide(library).as_ptr(), null_mut(), SYSTEM_FOLDER);
+        if library.is_null() { 0 } else { GetProcAddress(library, name.as_ptr()) as usize }
+    }
+}
+
+/// O Windows procura estas bibliotecas primeiro na pasta do programa, antes de a primeira linha dele rodar.
+/// Por isso elas não entram na lista de DLLs do executável: são abertas aqui, pelo nome, já da pasta do sistema.
+/// Sem a função, vale o resultado depois de `=>`.
+macro_rules! from_system {
+    ($library:literal: $(fn $name:ident($($arg:ident: $kind:ty),*) -> $out:ty => $fail:expr;)+) => {$(
+        pub unsafe fn $name($($arg: $kind),*) -> $out {
+            static FOUND: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+            match *FOUND.get_or_init(|| system_function($library, concat!(stringify!($name), "\0"))) {
+                0 => $fail,
+                at => {
+                    // SAFETY: a assinatura é a da documentação da função com esse nome.
+                    let call: unsafe extern "system" fn($($kind),*) -> $out = unsafe { std::mem::transmute(at) };
+                    unsafe { call($($arg),*) }
+                }
+            }
+        }
+    )+};
+}
+
+from_system! { "dwmapi.dll":
+    fn DwmSetWindowAttribute(hwnd: Handle, attribute: u32, value: *const c_void, size: u32) -> i32 => -1;
+}
+
+from_system! { "winhttp.dll":
+    fn WinHttpOpen(agent: *const u16, access: u32, proxy: *const u16, bypass: *const u16, flags: u32) -> Handle => null_mut();
+    fn WinHttpSetTimeouts(handle: Handle, resolve: i32, connect: i32, send: i32, receive: i32) -> i32 => 0;
+    fn WinHttpConnect(session: Handle, host: *const u16, port: u16, reserved: u32) -> Handle => null_mut();
+    fn WinHttpOpenRequest(connection: Handle, verb: *const u16, path: *const u16, version: *const u16, referrer: *const u16, accept: Handle, flags: u32) -> Handle => null_mut();
+    fn WinHttpSendRequest(request: Handle, headers: *const u16, count: u32, body: Handle, size: u32, total: u32, context: usize) -> i32 => 0;
+    fn WinHttpReceiveResponse(request: Handle, reserved: Handle) -> i32 => 0;
+    fn WinHttpQueryHeaders(request: Handle, level: u32, name: *const u16, buffer: *mut c_void, size: *mut u32, index: *mut u32) -> i32 => 0;
+    fn WinHttpReadData(request: Handle, buffer: *mut c_void, size: u32, read: *mut u32) -> i32 => 0;
+    fn WinHttpCloseHandle(handle: Handle) -> i32 => 0;
 }
 
 /// Texto no formato do Windows, terminado em zero.

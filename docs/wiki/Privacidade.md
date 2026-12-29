@@ -38,7 +38,9 @@ Esses serviços também veem o endereço IP da sua rede.
 - **Sair da conta** envia o que falta, encerra a sessão no servidor e apaga da TV os dados da conta, os addons e o cache. Sem internet, a TV é limpa, mas a sessão não é encerrada no servidor.
 - Saia da conta antes de emprestar ou vender a TV, ou de instalar outro app no lugar do Varanda.
 - A página para adicionar addons pelo celular só existe enquanto a tela Addons está aberta, funciona só na rede local, pede o código da TV e só adiciona depois que alguém confirma na tela. O envio pela rede local não é criptografado.
-- A tela Serviços atende o celular e o Varanda Servidor do mesmo jeito: só enquanto está aberta e depois de alguém confirmar na TV.
+- A tela Serviços atende o celular e o Varanda Servidor do mesmo jeito: só enquanto está aberta e depois de alguém confirmar na TV. A pergunta mostra o endereço do aparelho, e a permissão vale só para ele.
+- Antes de pedir a senha do Jellyfin, a TV mostra o endereço do servidor que vai recebê-la.
+- O Varanda Servidor só aceita a TV no endereço em que ela foi conectada. Outro aparelho que copie a chave não consegue usá-la.
 - A tela Torrents recebe o endereço e a chave do Varanda Servidor do mesmo jeito: só enquanto está aberta e com confirmação na TV.
 - **Nada disso é criptografado na sua rede.** Quem consegue escutar o Wi-Fi da casa pode ler as chaves e senhas enviadas pelo celular ou pelo Varanda Servidor, a chave que liga a TV a ele e o vídeo do torrent. Configure os serviços em uma rede em que você confia, não em um Wi-Fi público.
 

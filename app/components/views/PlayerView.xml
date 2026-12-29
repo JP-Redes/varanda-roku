@@ -15,8 +15,8 @@
             <Poster id="rail" uri="pkg:/images/barra.9.png" translation="[97,852]" width="1726" height="10" blendColor="0xFFFFFF57" />
             <Poster id="fill" uri="pkg:/images/barra.9.png" translation="[97,852]" width="10" height="10" />
             <Poster id="knob" uri="pkg:/images/ponto.png" width="48" height="48" scale="[0.54,0.54]" />
-            <Label id="now" translation="[97,789]" width="360" color="0xFFFFFFFF" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
-            <Label id="total" translation="[1103,789]" width="720" color="0xFFFFFFB3" horizAlign="right"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label id="now" translation="[97,789]" color="0xFFFFFFFF" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
+            <Label id="total" translation="[1103,789]" color="0xFFFFFFB3"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
             <Group id="buttons" translation="[0,906]" />
             <Label id="liveTip" translation="[432,930]" width="1152" color="0xFFFFFFB3" horizAlign="center" text="Com os controles fechados, cima e baixo trocam de canal" visible="false"><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
             <Label id="tip" translation="[0,1005]" width="420" color="0xFFFFFFFF" horizAlign="center"><Font role="font" uri="pkg:/fonts/strong.ttf" size="27" /></Label>

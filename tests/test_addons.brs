@@ -34,8 +34,9 @@ sub main()
     failures["10.0.0.2"] = 10
     failures.all = 10
     check("erros de um aparelho nao travam o outro", [mayTry(failures, "10.0.0.2"), mayTry(failures, "10.0.0.3")], [false, true])
+    check("poucos erros somados nao trocam o codigo", guessedTooMuch(failures), false)
     failures.all = 40
-    check("limite geral", mayTry(failures, "10.0.0.3"), false)
+    check("muitos erros somados trocam o codigo e ninguem fica de fora", [guessedTooMuch(failures), failures.all, mayTry(failures, "10.0.0.3")], [true, 0, true])
     open = { a: { from: "x" }, b: { from: "x" }, c: { from: "y" } }
     check("conexoes por aparelho", countFrom(open, "x"), 2)
     crlf = Chr(13) + Chr(10)
@@ -47,6 +48,9 @@ sub main()
     check("pagina com origem", fromPage(head + "Origin: https://a.com" + crlf + crlf), true)
     check("pagina por um nome", fromPage("POST /parear HTTP/1.1" + crlf + "Host: a.com:11481" + crlf + crlf), true)
     check("sem host", fromPage("POST /parear HTTP/1.1" + crlf + crlf), true)
+    form = "POST / HTTP/1.1" + crlf + "Host: 192.168.0.9:8099" + crlf
+    check("formulario da propria tv", [fromElsewhere(form + crlf), fromElsewhere(form + "Origin: http://192.168.0.9:8099" + crlf + "Sec-Fetch-Site: same-origin" + crlf + crlf)], [false, false])
+    check("formulario de outro site", [fromElsewhere(form + "Origin: https://mal.com" + crlf + crlf), fromElsewhere(form + "Origin: null" + crlf + crlf), fromElsewhere(form + "Sec-Fetch-Site: cross-site" + crlf + crlf), fromElsewhere("POST / HTTP/1.1" + crlf + "Host: mal.com:8099" + crlf + crlf)], [true, true, true, true])
     check("origem no corpo nao conta", fromPage(good + crlf + "Origin: x"), false)
     check("addon de casa pode", allowedFrom("http://192.168.0.5:7000", "http://192.168.0.9/v.mp4"), true)
     check("addon da internet nao pode", allowedFrom("https://a.com", "http://192.168.0.9/v.mp4"), false)

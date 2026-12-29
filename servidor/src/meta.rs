@@ -1,5 +1,6 @@
 //! Descrição do torrent ("info"): arquivos, tamanho das partes e o SHA-1 de cada uma.
 use crate::bencode;
+use crate::picker::BLOCK;
 use crate::sha1::{sha1, Hash};
 
 const VIDEO: [&str; 11] = ["mkv", "mp4", "m4v", "mov", "avi", "webm", "ts", "m2ts", "wmv", "mpg", "mpeg"];
@@ -56,7 +57,8 @@ impl Meta {
     fn parse(raw: Vec<u8>) -> Option<Self> {
         let info = bencode::parse(&raw)?;
         let piece_len = u32::try_from(info.get_int("piece length")?).ok()?;
-        if !(1024..=64 << 20).contains(&piece_len) {
+        // Menos que um bloco por parte só serviria para encher as listas de partes.
+        if !(BLOCK..=64 << 20).contains(&piece_len) {
             return None;
         }
         let name = text(info.get("name.utf-8").or_else(|| info.get("name"))?.bytes()?);
@@ -123,10 +125,10 @@ pub mod tests {
 
     #[test]
     fn reads_files_and_chooses_the_video() {
-        let content = vec![7; 5000];
-        let (raw, hash) = build(&content, 1024, &[("leia.txt", 1000), ("a.mp4", 1500), ("b.mkv", 2500)]);
+        let content = vec![7; 80_000];
+        let (raw, hash) = build(&content, 16384, &[("leia.txt", 16_000), ("a.mp4", 24_000), ("b.mkv", 40_000)]);
         let meta = Meta::verified(raw.clone(), &hash).unwrap();
-        assert_eq!((meta.hashes.len(), meta.piece_size(4), meta.files[2].offset), (5, 904, 2500));
+        assert_eq!((meta.hashes.len(), meta.piece_size(4), meta.files[2].offset), (5, 14_464, 40_000));
         assert_eq!(meta.choose(1, "").unwrap().name, "a.mp4");
         assert_eq!(meta.choose(-1, "A.MP4").unwrap().name, "a.mp4");
         assert_eq!(meta.choose(-1, "").unwrap().name, "b.mkv");
@@ -136,8 +138,10 @@ pub mod tests {
 
     #[test]
     fn refuses_inconsistent_sizes() {
-        let (raw, _) = build(&[1; 3000], 1024, &[("a.mp4", 9000)]);
+        let (raw, _) = build(&[1; 48_000], 16384, &[("a.mp4", 90_000)]);
         assert!(Meta::parse(raw).is_none());
+        let (raw, _) = build(&[1; 3000], 1024, &[("a.mp4", 3000)]);
+        assert!(Meta::parse(raw).is_none(), "partes pequenas demais");
         assert!(Meta::parse(b"d12:piece lengthi0e4:name1:a6:lengthi5e6:pieces0:e".to_vec()).is_none());
         assert!(Meta::parse(b"d4:name1:a6:lengthi-5e12:piece lengthi16384e6:pieces0:e".to_vec()).is_none());
     }

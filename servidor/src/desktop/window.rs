@@ -28,6 +28,17 @@ const MOTION_FILE: &str = "animacoes.txt";
 fn share_note() -> &'static str {
     txt("Desligado, este computador só baixa. Ligado, também envia partes do vídeo a outras pessoas, e alguns torrents ficam mais rápidos.")
 }
+
+/// O nome que mais de uma TV da lista usa. Quem o diz é a própria TV: outro aparelho pode copiar, e só o IP diferencia.
+fn twin<'a>(names: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let mut seen = std::collections::HashSet::new();
+    names.into_iter().find(|name| !seen.insert(name.trim().to_lowercase()))
+}
+
+fn twin_note(name: &str) -> String {
+    fill("Há mais de uma TV com o nome {}. Confira o IP: na TV, ele fica em Configurações, Rede, Sobre.", &[name])
+}
+
 const OPENING: f32 = 0.7;
 const CHECK_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// Quantas medidas de velocidade cabem no gráfico, uma a cada meio segundo.
@@ -1560,11 +1571,14 @@ impl App {
             if indent > 0.0 {
                 self.waiting(c, x + 75.0, y + 43.0, 20.0);
             }
-            c.line(text, Rect::new(x + 66.0 + indent, y + 33.0, w - 170.0, 20.0), 13.5, Face::Text, SOFT, Align::Left);
+            c.line(&format!("{text} ({})", tv.ip), Rect::new(x + 66.0 + indent, y + 33.0, w - 80.0 - indent - if *door == Door::Ask { 90.0 } else { 0.0 }, 20.0), 13.5, Face::Text, SOFT, Align::Left);
             if *door == Door::Ask {
                 self.button(c, Rect::new(x + w - 88.0, y + 12.0, 74.0, 40.0), txt("Usar"), 14.5, Look::Filled, Action::Enter(tv.ip, tv.name.clone()));
             }
             y += 72.0;
+        }
+        if let Some(name) = twin(seen.iter().map(|(tv, _)| tv.name.as_str())) {
+            y += c.block(&twin_note(name), x, y, w, 13.5, Face::Text, WHITE, Align::Left) + 10.0;
         }
         if seen.is_empty() {
             self.waiting(c, x + 9.0, y + 10.0, 20.0);
@@ -1776,8 +1790,8 @@ impl App {
                 _ => (txt("Conectar"), Look::Filled, Action::Connect(tv.ip, tv.name.clone())),
             };
             let state = match link {
-                Link::Connected => txt("Conectada").into(),
-                Link::Waiting => txt("Confirme na tela da TV").into(),
+                Link::Connected => format!("{} ({})", txt("Conectada"), tv.ip),
+                Link::Waiting => format!("{} ({})", txt("Confirme na tela da TV"), tv.ip),
                 Link::New => tv.ip.to_string(),
             };
             c.fill(Rect::new(x, y, w, 76.0), 12.0, PANEL);
@@ -1795,6 +1809,9 @@ impl App {
             y += 85.0;
         }
         self.enter(c, 5.0);
+        if let Some(name) = twin(view.tvs.iter().map(|(tv, _)| tv.name.as_str())) {
+            y += c.block(&twin_note(name), x, y, w, 13.5, Face::Text, WHITE, Align::Left) + 10.0;
+        }
         if view.tvs.is_empty() {
             let text = if view.searching { txt("Procurando TVs na rede") } else { txt("Nenhuma TV Roku encontrada.") };
             c.line(text, Rect::new(x, y + 4.0, w, 24.0), 15.0, Face::Text, SOFT, Align::Left);
@@ -1938,6 +1955,12 @@ fn size(bytes: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeated_names_are_noticed() {
+        assert_eq!(twin(["Sala", "Quarto"].into_iter()), None);
+        assert_eq!(twin(["Sala", "Quarto", "sala "].into_iter()), Some("sala "));
+    }
 
     #[test]
     fn long_texts_are_cut_in_a_few_measures() {

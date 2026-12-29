@@ -11,6 +11,7 @@ use varanda_servidor::journal;
 use varanda_servidor::lang::{self, fill, txt, Lang};
 use varanda_servidor::server::{Options, Server, PORT};
 use varanda_servidor::session::Config;
+use varanda_servidor::util::save_private;
 
 fn help() -> &'static str {
     txt("Servidor de torrents do Varanda
@@ -36,6 +37,8 @@ enum Mode {
 }
 
 fn main() -> ExitCode {
+    #[cfg(windows)]
+    desktop::win32::only_system_libraries();
     lang::choose(language());
     let mut port = PORT;
     let mut space = 8;
@@ -69,7 +72,11 @@ fn main() -> ExitCode {
             return if arg == "--ajuda" { ExitCode::SUCCESS } else { ExitCode::FAILURE };
         }
     }
-    let data = base_dir();
+    let Some(data) = base_dir() else {
+        attach_console();
+        eprintln!("{}", txt("Não achei a pasta dos seus dados. Defina a variável HOME e tente de novo."));
+        return ExitCode::FAILURE;
+    };
     let base = data.clone();
     let start = move || {
         let name = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| txt("Computador").into());
@@ -144,13 +151,30 @@ fn console(started: std::io::Result<Arc<Server>>, browser: bool) -> ExitCode {
     }
     println!("{}", fill("Painel: {}\nPara desligar, use o painel ou feche o programa.", &[&server.panel()]));
     if browser {
-        let command = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-        if std::process::Command::new(command).arg(server.panel()).spawn().is_err() {
+        if !open_browser(&server.panel()) {
             println!("{}", txt("Abra o painel pelo endereço acima."));
         }
     }
     server.wait();
     ExitCode::SUCCESS
+}
+
+/// Abre o painel no navegador. Os argumentos de um programa são vistos por todos os usuários do computador, e o endereço
+/// traz a chave do painel: o navegador recebe um arquivo que só o dono lê e que leva até lá.
+fn open_browser(panel: &str) -> bool {
+    // Fora das pastas ocultas: navegadores instalados por Snap não as enxergam.
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute()) else { return false };
+    let page = home.join("varanda-painel.html");
+    if save_private(&page, &format!("<!DOCTYPE html><meta charset=\"utf-8\"><title>Varanda Servidor</title><meta http-equiv=\"refresh\" content=\"0;url={panel}\">")).is_err() {
+        return false;
+    }
+    let command = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let opened = std::process::Command::new(command).arg(&page).spawn().is_ok();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(if opened { 30 } else { 0 }));
+        let _ = std::fs::remove_file(page);
+    });
+    opened
 }
 
 /// O idioma do sistema.
@@ -177,7 +201,28 @@ pub fn system() -> String {
     format!("{name}, {}", std::env::consts::ARCH)
 }
 
-fn base_dir() -> PathBuf {
-    let root = std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).map(PathBuf::from);
-    root.or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))).unwrap_or_else(std::env::temp_dir).join("Varanda Servidor")
+/// Onde ficam as TVs conectadas e o vídeo. Sem uma pasta da própria pessoa não há lugar seguro: na temporária,
+/// outro usuário do computador poderia preparar os arquivos antes.
+fn base_dir() -> Option<PathBuf> {
+    base_from(|name| std::env::var_os(name))
+}
+
+fn base_from(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let folder = |name: &str| var(name).map(PathBuf::from).filter(|p| p.is_absolute());
+    let root = folder("LOCALAPPDATA").or_else(|| folder("XDG_DATA_HOME")).or_else(|| folder("HOME").map(|home| home.join(".local/share")))?;
+    Some(root.join("Varanda Servidor"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn never_uses_a_shared_folder() {
+        let root = if cfg!(windows) { "C:\\pessoa" } else { "/pessoa" };
+        assert_eq!(base_from(|_| None), None);
+        assert_eq!(base_from(|name| (name == "HOME").then(|| "".into())), None);
+        assert_eq!(base_from(|name| (name == "XDG_DATA_HOME").then(|| "relativa".into())), None);
+        assert_eq!(base_from(|name| (name == "HOME").then(|| root.into())), Some(PathBuf::from(root).join(".local/share").join("Varanda Servidor")));
+    }
 }

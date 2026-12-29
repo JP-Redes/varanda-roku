@@ -4,7 +4,7 @@ use crate::picker::{Request, BLOCK};
 use crate::sha1::Hash;
 use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub const EXT_PEX: u8 = 1;
 pub const EXT_META: u8 = 2;
@@ -12,6 +12,18 @@ pub const META_PART: usize = 16 * 1024;
 const MAX_META: usize = 8 << 20;
 const MAX_MESSAGE: usize = 1 << 20;
 const MAX_PIECES: u32 = 8 << 20;
+/// O que pode ficar à espera de envio. Quem pede e não lê a resposta perde a conexão, em vez de encher a memória.
+const MAX_OUTPUT: usize = 1 << 20;
+/// Acima disto, nada novo é pedido a ele.
+const BUSY_OUTPUT: usize = 512 * 1024;
+/// Depois de falhar com a descrição, quanto esperar para pedir a ela de novo, e quantas falhas bastam.
+const META_REST: Duration = Duration::from_secs(60);
+const META_FAILURES: u8 = 3;
+/// Tempo de uma descrição inteira: com outros à espera da vez, e sem ninguém esperando.
+const FETCH_SHORT: Duration = Duration::from_secs(20);
+const FETCH_LONG: Duration = Duration::from_secs(90);
+/// O protocolo pede no máximo uma troca de endereços por minuto.
+const PEX_REST: Duration = Duration::from_secs(30);
 const HANDSHAKE: usize = 68;
 const NAME: &[u8; 20] = b"\x13BitTorrent protocol";
 
@@ -72,7 +84,8 @@ pub struct Fetch {
     data: Vec<u8>,
     got: Vec<bool>,
     next: usize,
-    pub moved: Instant,
+    moved: Instant,
+    began: Instant,
 }
 
 pub struct Peer {
@@ -92,6 +105,9 @@ pub struct Peer {
     pub ext_meta: u8,
     pub meta_size: usize,
     pub fetch: Option<Fetch>,
+    meta_failures: u8,
+    meta_rest: Option<Instant>,
+    exchanged: Option<Instant>,
     pub max_queue: usize,
     pub born: Instant,
     pub heard: Instant,
@@ -115,7 +131,7 @@ impl Peer {
         output.extend(own);
         Ok(Self {
             id, address, stream, input: Vec::new(), output, sent: 0, shaken: false, extended: false, bits: Vec::new(), choked: true, wants: false,
-            serving: false, inflight: Vec::new(), ext_meta: 0, meta_size: 0, fetch: None, max_queue: 250, born: now, heard: now, spoke: now,
+            serving: false, inflight: Vec::new(), ext_meta: 0, meta_size: 0, fetch: None, meta_failures: 0, meta_rest: None, exchanged: None, max_queue: 250, born: now, heard: now, spoke: now,
             last_block: now, pause_until: now, total: 0, recent: 0, rate: 0.0,
         })
     }
@@ -153,7 +169,9 @@ impl Peer {
                     self.compact();
                     self.spoke = Instant::now();
                 }
-                Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(()),
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    return if self.queued() > MAX_OUTPUT { Err(io::ErrorKind::OutOfMemory.into()) } else { Ok(()) };
+                }
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                 Err(e) => return Err(e),
             }
@@ -173,6 +191,11 @@ impl Peer {
 
     pub fn queued(&self) -> usize {
         self.output.len() - self.sent
+    }
+
+    /// Não está lendo o que já foi mandado.
+    pub fn is_busy(&self) -> bool {
+        self.queued() > BUSY_OUTPUT
     }
 
     /// Confere a saudação; devolve quantos bytes ela ocupou.
@@ -247,12 +270,42 @@ impl Peer {
     }
 
     pub fn can_give_meta(&self) -> bool {
-        self.ext_meta != 0 && self.meta_size > 0
+        self.fetch.is_none() && self.ext_meta != 0 && self.meta_size > 0 && !self.is_busy()
+            && self.meta_failures < META_FAILURES && self.meta_rest.is_none_or(|until| until <= Instant::now())
+    }
+
+    pub fn meta_failures(&self) -> u8 {
+        self.meta_failures
+    }
+
+    /// Recusou, parou ou demorou demais: dá a vez a outro.
+    fn fail_meta(&mut self) {
+        self.fetch = None;
+        self.meta_failures = self.meta_failures.saturating_add(1);
+        self.meta_rest = Some(Instant::now() + META_REST);
+    }
+
+    /// Desiste da descrição que parou de andar ou passou do tempo.
+    pub fn check_fetch(&mut self, others_wait: bool) {
+        let limit = if others_wait { FETCH_SHORT } else { FETCH_LONG };
+        if self.fetch.as_ref().is_some_and(|f| f.moved.elapsed() > Duration::from_secs(6) || f.began.elapsed() > limit) {
+            self.fail_meta();
+        }
+    }
+
+    /// Pode trazer endereços agora? Conta a vez.
+    pub fn may_exchange(&mut self) -> bool {
+        let now = Instant::now();
+        let allowed = self.exchanged.is_none_or(|at| now.duration_since(at) > PEX_REST);
+        if allowed {
+            self.exchanged = Some(now);
+        }
+        allowed
     }
 
     pub fn start_fetch(&mut self) {
         let parts = self.meta_size.div_ceil(META_PART);
-        self.fetch = Some(Fetch { data: vec![0; self.meta_size], got: vec![false; parts], next: 0, moved: Instant::now() });
+        self.fetch = Some(Fetch { data: vec![0; self.meta_size], got: vec![false; parts], next: 0, moved: Instant::now(), began: Instant::now() });
         for _ in 0..3 {
             self.ask_part();
         }
@@ -302,8 +355,9 @@ impl Peer {
                 None
             }
             _ => {
-                self.fetch = None;
-                self.meta_size = 0;
+                if self.fetch.is_some() {
+                    self.fail_meta();
+                }
                 None
             }
         }
@@ -343,6 +397,61 @@ mod tests {
         let next = peer.output[300_001];
         peer.compact();
         assert_eq!((peer.queued(), peer.output.len(), peer.output[0]), ((1 << 20) - 300_001, (1 << 20) - 300_001, next));
+    }
+
+    fn pair() -> (Peer, TcpStream) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let peer = Peer::new(1, TcpStream::connect(address).unwrap(), address, &[0; 20], &[0; 20]).unwrap();
+        (peer, listener.accept().unwrap().0)
+    }
+
+    #[test]
+    fn whoever_does_not_read_loses_the_connection() {
+        let (mut peer, _silent) = pair();
+        let mut rounds = 0;
+        while peer.flush().is_ok() {
+            peer.send(4, &[&[0; 64 * 1024]]);
+            rounds += 1;
+            assert!(rounds < 2000 && peer.queued() < 2 * MAX_OUTPUT, "a fila cresceu sem limite");
+        }
+        assert!(peer.is_busy());
+    }
+
+    #[test]
+    fn a_refused_description_is_not_asked_again_at_once() {
+        let (mut peer, _other) = pair();
+        for failure in 1..=META_FAILURES {
+            peer.read_extensions(b"d1:md11:ut_metadatai9ee13:metadata_sizei50000ee");
+            assert!(peer.can_give_meta());
+            peer.start_fetch();
+            assert!(!peer.can_give_meta(), "já está baixando");
+            peer.read_meta(b"d8:msg_typei2e5:piecei0ee", None);
+            peer.read_extensions(b"d1:md11:ut_metadatai9ee13:metadata_sizei50000ee");
+            assert!(peer.fetch.is_none() && !peer.can_give_meta() && peer.meta_failures() == failure);
+            peer.meta_rest = None;
+        }
+        assert!(!peer.can_give_meta(), "falhou vezes demais");
+    }
+
+    #[test]
+    fn a_slow_description_gives_its_turn() {
+        let (mut peer, _other) = pair();
+        peer.read_extensions(b"d1:md11:ut_metadatai9ee13:metadata_sizei50000ee");
+        peer.start_fetch();
+        // Anda sempre um pouco, mas nunca termina.
+        let Some(began) = Instant::now().checked_sub(FETCH_SHORT + Duration::from_secs(1)) else { return };
+        peer.fetch.as_mut().unwrap().began = began;
+        peer.check_fetch(false);
+        assert!(peer.fetch.is_some(), "sem ninguém esperando, pode continuar");
+        peer.check_fetch(true);
+        assert!(peer.fetch.is_none());
+    }
+
+    #[test]
+    fn addresses_are_exchanged_now_and_then() {
+        let (mut peer, _other) = pair();
+        assert!(peer.may_exchange() && !peer.may_exchange());
     }
 
     #[test]

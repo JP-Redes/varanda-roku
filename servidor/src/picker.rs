@@ -12,6 +12,10 @@ const RESUME: u64 = 6 << 20;
 const URGENT: u64 = 8 << 20;
 const BEHIND: u64 = 32 << 20;
 const ACTIVE_MEMORY: u64 = 96 << 20;
+/// Quantas partes à frente são olhadas em cada escolha. Com partes pequenas, o arquivo teria milhões.
+const MAX_LOOK: u32 = 4096;
+/// Uma parte começada que ninguém manda por esse tempo pode dar lugar a outra.
+const STUCK: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Request {
@@ -25,6 +29,8 @@ struct Block {
     have: bool,
     /// Quem está com o pedido (0 = ninguém).
     holders: [u32; 3],
+    /// Pedidos retirados de quem demorava, mas que ainda podem chegar.
+    late: [u32; 2],
     asked: Instant,
 }
 
@@ -145,57 +151,86 @@ impl Picker {
         head..head.saturating_add(ahead).min(self.count)
     }
 
-    /// Faixas em ordem de importância; `true` marca o que é urgente.
-    fn ranges(&self) -> Vec<(Range<u32>, bool)> {
-        let urgent = self.pieces(URGENT);
-        let mut out: Vec<_> = self.recent_readers().into_iter().map(|piece| (piece..(piece + urgent).min(self.count), true)).collect();
-        out.extend(self.warm.iter().map(|p| (*p..p + 1, true)));
-        out.push((self.window(), false));
+    /// O que a pessoa está vendo e, depois, o começo e o fim do arquivo.
+    fn urgent(&self) -> Vec<u32> {
+        let ahead = self.pieces(URGENT);
+        let mut out: Vec<u32> = self.recent_readers().into_iter().flat_map(|piece| piece..(piece + ahead).min(self.count)).collect();
+        out.extend(&self.warm);
         out
+    }
+
+    /// O que vem à frente. O fim da lista são as partes já começadas mais adiante, para não ficarem pela metade.
+    fn ahead(&self) -> Vec<u32> {
+        let window = self.window();
+        let near = window.start..window.end.min(window.start.saturating_add(MAX_LOOK));
+        let mut far: Vec<u32> = self.active.keys().copied().filter(|p| (near.end..window.end).contains(p)).collect();
+        far.sort_unstable();
+        near.chain(far).collect()
     }
 
     fn missing(&self, piece: u32) -> bool {
         self.slots.get(piece).is_none() && !self.checking.contains(&piece)
     }
 
-    /// Abre espaço para uma parte urgente, largando a mais distante entre as que não são.
-    fn make_room(&mut self, ranges: &[(Range<u32>, bool)]) -> bool {
-        let needed = |piece: u32| ranges.iter().any(|(range, urgent)| *urgent && range.contains(&piece));
-        let victim = self.active.keys().copied().filter(|p| !needed(*p)).max();
-        victim.is_some_and(|piece| self.active.remove(&piece).is_some())
+    /// Partes que podem dar lugar a uma urgente, da última escolha à primeira: as que ninguém está mandando e,
+    /// antes delas, as que não são urgentes, começando pela mais distante.
+    fn spare(&self, now: Instant) -> Vec<u32> {
+        let readers = self.recent_readers();
+        let ahead = self.pieces(URGENT);
+        let needed = |piece: u32| self.warm.binary_search(&piece).is_ok() || readers.iter().any(|r| (*r..r.saturating_add(ahead)).contains(&piece));
+        let (mut stuck, mut free) = (Vec::new(), Vec::new());
+        for (piece, active) in &self.active {
+            if !needed(*piece) {
+                free.push(*piece);
+            } else if active.is_stuck(now) {
+                stuck.push(*piece);
+            }
+        }
+        stuck.sort_unstable();
+        free.sort_unstable();
+        stuck.extend(free);
+        stuck
     }
 
     /// Separa até `limit` blocos para `peer`, entre as partes que ele tem.
     pub fn pick(&mut self, peer: u32, limit: usize, has: impl Fn(u32) -> bool) -> Vec<Request> {
         let mut out = Vec::new();
-        let ranges = self.ranges();
         let now = Instant::now();
         // As partes em conferência também estão na memória.
-        let max_active = ((ACTIVE_MEMORY / self.piece_len).clamp(4, 512) as usize).saturating_sub(self.checking.len());
+        let max_active = ((ACTIVE_MEMORY / self.piece_len).clamp(1, 512) as usize).saturating_sub(self.checking.len());
         self.forget_slow(now);
+        // Calculada uma vez por escolha: refazer a conta a cada parte travaria tudo com partes pequenas.
+        let mut spare: Option<Vec<u32>> = None;
         // O urgente vem inteiro antes do resto, mesmo que seja preciso repetir um pedido lento com outro participante.
         for urgent in [true, false] {
             let patience = Duration::from_millis(if urgent { 1500 } else { 15000 });
+            let pieces = if urgent { self.urgent() } else { self.ahead() };
             for wait in [None, Some(patience)] {
-                for (range, _) in ranges.iter().filter(|(_, u)| *u == urgent) {
-                    for piece in range.clone() {
-                        if out.len() >= limit {
-                            return out;
+                for piece in pieces.iter().copied() {
+                    if out.len() >= limit {
+                        return out;
+                    }
+                    let started = self.active.contains_key(&piece);
+                    if (!started && (wait.is_some() || !self.missing(piece))) || !has(piece) {
+                        continue;
+                    }
+                    if !started {
+                        while urgent && self.active.len() >= max_active {
+                            if spare.is_none() {
+                                spare = Some(self.spare(now));
+                            }
+                            let Some(victim) = spare.as_mut().and_then(Vec::pop) else { break };
+                            self.active.remove(&victim);
                         }
-                        if !self.missing(piece) || !has(piece) {
+                        if self.active.len() >= max_active {
                             continue;
                         }
-                        let size = self.piece_size(piece);
-                        if !self.active.contains_key(&piece) {
-                            if wait.is_some() || (self.active.len() >= max_active && !(urgent && self.make_room(&ranges))) {
-                                continue;
-                            }
-                            let only = self.doubtful.contains(&piece).then_some((peer, now));
-                            self.active.insert(piece, Active::new(size, now, only));
-                        }
-                        if let Some(active) = self.active.get_mut(&piece).filter(|a| a.only.is_none_or(|(id, _)| id == peer)) {
-                            active.take(peer, piece, size, limit, wait, now, &mut out);
-                        }
+                        let only = self.doubtful.contains(&piece).then_some((peer, now));
+                        self.active.insert(piece, Active::new(self.piece_size(piece), now, only));
+                    }
+                    let size = self.piece_size(piece);
+                    if let Some(active) = self.active.get_mut(&piece).filter(|a| a.only.is_none_or(|(id, _)| id == peer)) {
+                        active.take(peer, piece, size, limit, wait, now, &mut out);
                     }
                 }
             }
@@ -213,7 +248,8 @@ impl Picker {
         }
         let Some(target) = active.data.get_mut(start..start + data.len()) else { return Received::Ignored };
         let Some(block) = active.blocks.get_mut((begin / BLOCK) as usize) else { return Received::Ignored };
-        if block.have {
+        // Só vale o que foi pedido a ele: outro qualquer poderia estragar a parte.
+        if block.have || !(block.holders.contains(&peer) || block.late.contains(&peer)) {
             return Received::Ignored;
         }
         target.copy_from_slice(data);
@@ -233,7 +269,10 @@ impl Picker {
     pub fn release(&mut self, peer: u32, requests: impl IntoIterator<Item = Request>) {
         for request in requests {
             if let Some(block) = self.active.get_mut(&request.piece).and_then(|a| a.blocks.get_mut((request.begin / BLOCK) as usize)) {
-                block.holders.iter_mut().filter(|h| **h == peer).for_each(|h| *h = 0);
+                if block.holders.contains(&peer) {
+                    block.holders.iter_mut().filter(|h| **h == peer).for_each(|h| *h = 0);
+                    block.late = [peer, block.late[0]];
+                }
             }
         }
         self.drop_only(|id, _| id == peer);
@@ -289,7 +328,12 @@ impl Picker {
 impl Active {
     fn new(size: u32, now: Instant, only: Option<(u32, Instant)>) -> Self {
         let count = size.div_ceil(BLOCK);
-        Self { data: vec![0; size as usize], blocks: vec![Block { have: false, holders: [0; 3], asked: now }; count as usize], left: count, from: vec![0; count as usize], only }
+        Self { data: vec![0; size as usize], blocks: vec![Block { have: false, holders: [0; 3], late: [0; 2], asked: now }; count as usize], left: count, from: vec![0; count as usize], only }
+    }
+
+    /// Faltam blocos, e ninguém está para mandar nenhum.
+    fn is_stuck(&self, now: Instant) -> bool {
+        self.blocks.iter().filter(|b| !b.have).all(|b| b.holders == [0; 3] && now.duration_since(b.asked) > STUCK)
     }
 
     /// Sem `patience`, só blocos que ninguém pediu; com ela, os pedidos há mais tempo que isso.
@@ -408,6 +452,52 @@ mod tests {
         }
         assert!(matches!(picker.received(2, 0, all[63].begin + 1, &[0; BLOCK as usize - 1]), Received::Ignored));
         assert!(matches!(picker.received(1, 0, all[63].begin, &[1; BLOCK as usize]), Received::Complete { .. }));
+    }
+
+    #[test]
+    fn only_counts_what_was_asked() {
+        let mut picker = picker(1000);
+        let asked = picker.pick(1, 64, |p| p == 0);
+        assert!(matches!(picker.received(2, 0, 0, &[9; BLOCK as usize]), Received::Ignored), "ninguém pediu a ele");
+        // Um pedido retirado por demora ainda serve se chegar.
+        picker.release(1, [asked[0]]);
+        assert!(matches!(picker.received(1, 0, 0, &[1; BLOCK as usize]), Received::Stored));
+    }
+
+    #[test]
+    fn memory_stays_within_the_limit_with_big_pieces() {
+        for size in [16, 32, 64] {
+            let mut picker = Picker::new((size * MB) as u32, 100, 100, 0, 99 * size * MB + 100, 100, 0.0);
+            for peer in 1..40 {
+                picker.pick(peer, 5000, |_| true);
+            }
+            let used: usize = picker.active.values().map(|a| a.data.len()).sum();
+            assert!(used > 0 && used as u64 <= ACTIVE_MEMORY, "{size} MB por parte: {used}");
+        }
+    }
+
+    #[test]
+    fn a_piece_nobody_sends_makes_room() {
+        let mut picker = Picker::new(64 * MB as u32, 100, 100, 0, 99 * 64 * MB + 100, 100, 0.0);
+        let asked = picker.pick(1, 4, |p| p == 0);
+        assert!(picker.pick(2, 4, |p| p == 99).is_empty());
+        picker.release(1, asked);
+        picker.active.get_mut(&0).unwrap().blocks.iter_mut().for_each(|b| b.asked -= STUCK + Duration::from_secs(1));
+        assert_eq!(pieces(&picker.pick(2, 4, |p| p == 99)), [99]);
+    }
+
+    #[test]
+    fn many_tiny_pieces_do_not_stall_the_choice() {
+        let count = 3_000_000;
+        let mut picker = Picker::new(BLOCK, 100, count, 0, u64::from(count - 1) * u64::from(BLOCK) + 100, count, 0.0);
+        for (reader, at) in [1_000_000, 1_500_000, 2_000_000].into_iter().enumerate() {
+            picker.set_reader(reader as u64, at);
+        }
+        let start = Instant::now();
+        for peer in 1..=100 {
+            picker.pick(peer, 500, |p| p % 7 != peer % 7);
+        }
+        assert!(start.elapsed() < Duration::from_secs(5), "{:?}", start.elapsed());
     }
 
     #[test]

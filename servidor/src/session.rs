@@ -1,6 +1,6 @@
 //! Um vídeo aberto: acha participantes, baixa as partes na ordem certa e entrega os bytes a quem lê.
 use crate::meta::{FileEntry, Meta};
-use crate::net::{Candidates, Limiter};
+use crate::net::{Candidates, Limiter, Source};
 use crate::peer::{self, Message, Peer, EXT_META, EXT_PEX};
 use crate::picker::{Picker, Received, Request, BLOCK};
 use crate::sha1::{sha1, Hash};
@@ -178,11 +178,13 @@ impl Session {
             let session = Arc::clone(self);
             thread::spawn(move || session.search_dht());
         }
+        let own: HashSet<String> = self.wanted.trackers.iter().cloned().collect();
         let mut seen = HashSet::new();
         trackers.retain(|url| seen.insert(url.clone()));
         for url in trackers.into_iter().take(MAX_TRACKERS) {
             let session = Arc::clone(self);
-            thread::spawn(move || session.follow_tracker(&url));
+            let source = if own.contains(&url) { Source::Tracker } else { Source::Public };
+            thread::spawn(move || session.follow_tracker(&url, source));
         }
         let (checks, waiting) = sync_channel::<Check>(32);
         let waiting = Arc::new(Mutex::new(waiting));
@@ -280,24 +282,29 @@ impl Session {
 
     // ---- descoberta ----
 
-    fn sleep(&self, time: Duration) -> bool {
-        let until = Instant::now() + time;
-        while Instant::now() < until && !self.is_over() {
-            thread::sleep(Duration::from_millis(250).min(until.saturating_duration_since(Instant::now())));
-        }
-        !self.is_over()
+    /// Um torrent privado só pode usar os trackers dele.
+    fn is_closed_to(&self, source: Source) -> bool {
+        self.is_over() || (source != Source::Tracker && self.private.load(Relaxed))
     }
 
-    fn follow_tracker(&self, url: &str) {
+    fn sleep(&self, time: Duration, source: Source) -> bool {
+        let until = Instant::now() + time;
+        while Instant::now() < until && !self.is_closed_to(source) {
+            thread::sleep(Duration::from_millis(250).min(until.saturating_duration_since(Instant::now())));
+        }
+        !self.is_closed_to(source)
+    }
+
+    fn follow_tracker(&self, url: &str, source: Source) {
         let ask = |event| tracker::announce(url, &Announce { hash: &self.wanted.hash, own: &self.own, event, allow_local: self.config.allow_local });
         let mut answered = false;
         let mut failures = 0;
-        while !self.is_over() {
+        while !self.is_closed_to(source) {
             let wait = match ask(if answered { Event::Renew } else { Event::Start }) {
                 Some(answer) => {
                     answered = true;
                     failures = 0;
-                    self.candidates.add(answer.peers);
+                    self.candidates.add(source, answer.peers);
                     answer.interval
                 }
                 None => {
@@ -305,7 +312,7 @@ impl Session {
                     Duration::from_secs(30 * failures.min(20))
                 }
             };
-            if !self.sleep(wait) {
+            if !self.sleep(wait, source) {
                 break;
             }
         }
@@ -316,13 +323,13 @@ impl Session {
 
     fn search_dht(&self) {
         for round in 0.. {
-            if self.is_over() || self.private.load(Relaxed) {
+            if self.is_closed_to(Source::Public) {
                 return;
             }
-            dht::lookup(&self.wanted.hash, || self.is_over(), |peers| {
-                self.candidates.add(peers);
+            dht::lookup(&self.wanted.hash, || self.is_closed_to(Source::Public), |peers| {
+                self.candidates.add(Source::Public, peers);
             });
-            if !self.sleep(Duration::from_secs(if round < 3 { 20 } else { 240 })) {
+            if !self.sleep(Duration::from_secs(if round < 3 { 20 } else { 240 }), Source::Public) {
                 return;
             }
         }
@@ -408,7 +415,10 @@ impl Session {
     /// Descrição conferida: escolhe o arquivo e prepara o espaço em disco.
     fn prepare(&self, meta: Meta) {
         let Some(file) = meta.choose(self.wanted.file, &self.wanted.name).cloned() else { return self.fail("empty") };
-        self.private.store(meta.private, Relaxed);
+        if meta.private {
+            self.private.store(true, Relaxed);
+            self.candidates.only_trackers();
+        }
         let piece_len = u64::from(meta.piece_len);
         let first = (file.offset / piece_len) as u32;
         let last = ((file.offset + file.size - 1) / piece_len) as u32;
@@ -513,6 +523,8 @@ struct Engine {
     speed: f64,
     /// De onde veio cada participante, mesmo depois de sair.
     origins: HashMap<u32, IpAddr>,
+    /// Mandaram uma descrição falsa nesta volta.
+    liars: Vec<IpAddr>,
 }
 
 impl Engine {
@@ -520,7 +532,7 @@ impl Engine {
         let limiter = Limiter::new(session.config.upload_rate);
         Self {
             session, incoming, checks, checked, peers: Vec::new(), last_id: 0, meta: None, first: 0, count: 0, limiter, second: Instant::now(), ticks: 0,
-            seen_bytes: 0, speed: 0.0, origins: HashMap::new(),
+            seen_bytes: 0, speed: 0.0, origins: HashMap::new(), liars: Vec::new(),
         }
     }
 
@@ -541,6 +553,9 @@ impl Engine {
             for i in dead.into_iter().rev() {
                 self.remove(i);
             }
+            for ip in std::mem::take(&mut self.liars) {
+                self.ban(ip);
+            }
             self.refill();
             for i in (0..self.peers.len()).rev() {
                 if self.peers[i].flush().is_err() {
@@ -557,6 +572,11 @@ impl Engine {
 
     fn welcome(&mut self) {
         while let Ok((stream, address)) = self.incoming.try_recv() {
+            // Pode ter sido bloqueado enquanto a conexão se abria.
+            if self.session.candidates.is_banned(address.ip()) {
+                self.session.links.fetch_sub(1, Relaxed);
+                continue;
+            }
             self.last_id += 1;
             match Peer::new(self.last_id, stream, address, &self.session.wanted.hash, &self.session.own) {
                 Ok(peer) => {
@@ -587,12 +607,19 @@ impl Engine {
                 self.peers.iter_mut().filter(|p| p.shaken).for_each(|p| p.send(4, &[&piece]));
             }
             for id in done.guilty {
-                if let Some(ip) = self.origins.get(&id) {
-                    self.session.candidates.ban(*ip);
+                if let Some(ip) = self.origins.get(&id).copied() {
+                    self.ban(ip);
                 }
-                if let Some(i) = self.peers.iter().position(|p| p.id == id) {
-                    self.remove(i);
-                }
+            }
+        }
+    }
+
+    /// Bloqueia o endereço e fecha todas as conexões dele.
+    fn ban(&mut self, ip: IpAddr) {
+        self.session.candidates.ban(ip);
+        for i in (0..self.peers.len()).rev() {
+            if self.peers[i].address.ip() == ip {
+                self.remove(i);
             }
         }
     }
@@ -669,13 +696,18 @@ impl Engine {
             Message::Piece { piece, begin, data } => return self.take_block(i, piece, begin, data),
             Message::Extended(0, data) => peer.read_extensions(data),
             Message::Extended(EXT_PEX, data) => {
-                if !self.session.private.load(Relaxed) {
-                    self.session.candidates.add(peer::read_pex(data));
+                if !self.session.private.load(Relaxed) && peer.may_exchange() {
+                    self.session.candidates.add(Source::Peer(peer.address.ip()), peer::read_pex(data));
                 }
             }
             Message::Extended(EXT_META, data) => {
                 if let Some(raw) = peer.read_meta(data, self.meta.as_ref().filter(|_| self.session.shares()).map(|m| m.raw.as_slice())) {
-                    return self.adopt(raw);
+                    let ip = peer.address.ip();
+                    let good = self.adopt(raw);
+                    if !good {
+                        self.liars.push(ip);
+                    }
+                    return good;
                 }
             }
             Message::Extended(..) => {}
@@ -705,23 +737,30 @@ impl Engine {
 
     fn take_block(&mut self, i: usize, piece: u32, begin: u32, data: &[u8]) -> bool {
         let peer = &mut self.peers[i];
-        let Some(piece) = piece.checked_sub(self.first) else { return true };
         if data.is_empty() {
             return false;
         }
-        peer.total += data.len() as u64;
-        peer.recent += data.len() as u64;
-        peer.last_block = Instant::now();
-        self.session.downloaded.fetch_add(data.len() as u64, Relaxed);
+        // Antes da descrição nada foi pedido.
+        let Some(piece) = piece.checked_sub(self.first).filter(|_| self.meta.is_some()) else { return true };
+        let mut asked = true;
         if let Some(at) = peer.inflight.iter().position(|r| (r.piece, r.begin, r.len as usize) == (piece, begin, data.len())) {
             peer.inflight.swap_remove(at);
         } else if data.len() > BLOCK as usize || !begin.is_multiple_of(BLOCK) {
             return false;
+        } else {
+            asked = false;
         }
         let result = match &mut lock(&self.session.inner).ready {
             Some(ready) => ready.picker.received(peer.id, piece, begin, data),
             None => return true,
         };
+        // Mandar o que ninguém pediu não faz de ninguém um bom participante.
+        if asked || !matches!(result, Received::Ignored) {
+            peer.total += data.len() as u64;
+            peer.recent += data.len() as u64;
+            peer.last_block = Instant::now();
+            self.session.downloaded.fetch_add(data.len() as u64, Relaxed);
+        }
         if let Received::Complete { data, from } = result {
             return self.checks.send(Check { piece, data, from }).is_ok();
         }
@@ -757,7 +796,9 @@ impl Engine {
     fn refill(&mut self) {
         if self.meta.is_none() {
             let room = MAX_FETCHES.saturating_sub(self.peers.iter().filter(|p| p.fetch.is_some()).count());
-            self.peers.iter_mut().filter(|p| p.fetch.is_none() && p.can_give_meta()).take(room).for_each(Peer::start_fetch);
+            let mut ready: Vec<&mut Peer> = self.peers.iter_mut().filter(|p| p.can_give_meta()).collect();
+            ready.sort_by_key(|p| p.meta_failures());
+            ready.into_iter().take(room).for_each(Peer::start_fetch);
             return;
         }
         let now = Instant::now();
@@ -765,7 +806,7 @@ impl Engine {
         let Some(ready) = &mut inner.ready else { return };
         // Quem é mais rápido escolhe antes e fica com o mais urgente.
         self.peers.sort_by(|a, b| b.rate.total_cmp(&a.rate));
-        for peer in self.peers.iter_mut().filter(|p| p.shaken && !p.choked && p.pause_until <= now) {
+        for peer in self.peers.iter_mut().filter(|p| p.shaken && !p.choked && !p.is_busy() && p.pause_until <= now) {
             let depth = peer.depth();
             if peer.inflight.len() * 4 > depth * 3 {
                 continue;
@@ -791,14 +832,12 @@ impl Engine {
         self.session.peers.store(self.peers.iter().filter(|p| p.shaken).count(), Relaxed);
         let crowded = self.peers.len() + 4 >= MAX_PEERS && self.session.candidates.waiting();
         let mut spare = 2;
+        let others_wait = self.peers.iter().any(Peer::can_give_meta);
         for i in (0..self.peers.len()).rev() {
             let peer = &mut self.peers[i];
             peer.rate = peer.rate * 0.6 + peer.recent as f64 / elapsed * 0.4;
             peer.recent = 0;
-            if peer.fetch.as_ref().is_some_and(|f| f.moved.elapsed() > Duration::from_secs(6)) {
-                peer.fetch = None;
-                peer.meta_size = 0;
-            }
+            peer.check_fetch(others_wait);
             let waited = if peer.inflight.is_empty() { Duration::ZERO } else { peer.last_block.elapsed() };
             if waited > Duration::from_secs(8) {
                 let lost = std::mem::take(&mut peer.inflight);

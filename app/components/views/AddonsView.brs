@@ -9,6 +9,7 @@ sub init()
     m.pair.pin = m.pin.text
     m.pair.observeField("address", "onAddress")
     m.pair.observeField("submitted", "onSubmitted")
+    m.pair.observeField("pin", "onNewPin")
     m.pair.observeField("state", "onPairState")
     m.pair.control = "run"
     build([])
@@ -28,6 +29,12 @@ end sub
 sub onAddress()
     m.address.text = m.pair.address.Replace("http://", "")
     m.paper.visible = paintQr(m.paper, m.pair.address + "/?c=" + m.pin.text, 9)
+end sub
+
+' Alguém errou demais tentando adivinhar: a escuta trocou o código.
+sub onNewPin()
+    m.pin.text = m.pair.pin
+    if m.pair.address <> "" then onAddress()
 end sub
 
 sub onPairState()

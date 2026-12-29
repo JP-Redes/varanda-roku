@@ -57,6 +57,20 @@ struct Tvs {
     searching: bool,
 }
 
+impl Tvs {
+    /// A chave é de uma TV conectada, usada do endereço dela.
+    fn has(&self, token: &str, from: IpAddr) -> bool {
+        self.paired.iter().any(|p| p.tv.ip == from && same_secret(&p.token, token))
+    }
+}
+
+/// Por que um vídeo não abriu.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Refusal {
+    Stopped,
+    Forgotten,
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Link {
     New,
@@ -177,7 +191,7 @@ impl Server {
                 continue;
             };
             let Some(from) = stream.peer_addr().ok().map(|a| a.ip()).filter(|ip| is_local(*ip)) else { continue };
-            let known: Vec<IpAddr> = lock(&self.tvs).paired.iter().map(|p| p.tv.ip).collect();
+            let known = self.known_tvs();
             {
                 let mut open = lock(&self.connections);
                 if !has_room(&open, from, |ip| ip.is_loopback() || known.contains(&ip)) {
@@ -191,6 +205,13 @@ impl Server {
                 let _ = guard.0.attend(stream);
             });
         }
+    }
+
+    /// As TVs conectadas e as que ainda têm prazo para dizer sim: a primeira conexão delas também precisa de lugar.
+    fn known_tvs(&self) -> Vec<IpAddr> {
+        let tvs = lock(&self.tvs);
+        let waiting = tvs.offered.iter().filter(|(_, at)| at.elapsed() < OFFER_LASTS).map(|(p, _)| p.tv.ip);
+        tvs.paired.iter().map(|p| p.tv.ip).chain(waiting).collect()
     }
 
     fn watch(&self) {
@@ -240,16 +261,20 @@ Compartilhar: {}
     }
 
     /// Um vídeo por vez: abrir outro encerra o anterior. O mesmo vídeo continua de onde estava.
-    /// Nada se o servidor já foi desligado: ninguém encerraria esse vídeo depois.
-    fn open(&self, wanted: Wanted) -> Option<Arc<Session>> {
+    /// Nada se o servidor já foi desligado ou a TV acabou de ser desconectada: ninguém encerraria esse vídeo depois.
+    fn open(&self, wanted: Wanted, token: &str, from: IpAddr) -> Result<Arc<Session>, Refusal> {
         let mut current = lock(&self.current);
         if self.stopped.load(Relaxed) {
-            return None;
+            return Err(Refusal::Stopped);
+        }
+        // Quem desconecta tira a TV da lista e só depois encerra o vídeo, que espera por `current`.
+        if !lock(&self.tvs).has(token, from) {
+            return Err(Refusal::Forgotten);
         }
         if let Some(session) = current.as_ref() {
             if session.wanted.hash == wanted.hash && session.wanted.file == wanted.file && session.stats().error.is_none() {
                 session.touch();
-                return Some(Arc::clone(session));
+                return Ok(Arc::clone(session));
             }
             journal::note(format!("Vídeo trocado: {}.", tell(&session.stats())));
             session.stop();
@@ -257,7 +282,7 @@ Compartilhar: {}
         journal::note(format!("A TV pediu um vídeo, a partir de {:.0}%. Trackers no link: {}.", wanted.resume * 100.0, wanted.trackers.len()));
         let session = Session::open(wanted, self.options.session.clone());
         *current = Some(Arc::clone(&session));
-        Some(session)
+        Ok(session)
     }
 
     fn close(&self, id: Option<&str>) {
@@ -306,11 +331,12 @@ Compartilhar: {}
     }
 
     /// Confere a chave da TV. O primeiro uso confirma a conexão, e só vale vindo da própria TV e dentro do prazo:
-    /// a chave viaja sem criptografia, e outro aparelho pode tê-la lido.
+    /// a chave viaja sem criptografia, e outro aparelho pode tê-la lido. Pelo mesmo motivo, depois ela continua valendo
+    /// só no endereço da TV: se ele mudar, é preciso conectar de novo.
     fn authorized(&self, request: &Request, from: IpAddr) -> bool {
         let Some(token) = request.bearer() else { return false };
         let mut tvs = lock(&self.tvs);
-        if tvs.paired.iter().any(|p| same_secret(&p.token, token)) {
+        if tvs.has(token, from) {
             return true;
         }
         tvs.offered.retain(|(_, at)| at.elapsed() < OFFER_LASTS);
@@ -370,13 +396,14 @@ Compartilhar: {}
                 }
             }
             (_, ["v1", "sessions", ..]) if !self.authorized(&request, from) => {
-                journal::note(format!("Pedido recusado: {} não está conectada a este servidor.", from));
+                journal::note(format!("Pedido recusado: {} não está conectada a este servidor, ou mudou de endereço.", from));
                 problem(&mut stream, 401, "token")
             }
             ("POST", ["v1", "sessions"]) => match read_wanted(&request) {
-                Some(wanted) => match self.open(wanted) {
-                    Some(session) => reply(&mut stream, 201, &describe(&session)),
-                    None => problem(&mut stream, 503, "closed"),
+                Some(wanted) => match self.open(wanted, request.bearer().unwrap_or_default(), from) {
+                    Ok(session) => reply(&mut stream, 201, &describe(&session)),
+                    Err(Refusal::Stopped) => problem(&mut stream, 503, "closed"),
+                    Err(Refusal::Forgotten) => problem(&mut stream, 401, "token"),
                 },
                 None => problem(&mut stream, 400, "request"),
             },
@@ -704,6 +731,42 @@ mod tests {
     }
 
     #[test]
+    fn the_key_of_a_tv_only_works_from_its_address() {
+        let (server, dir) = server("endereco");
+        let token = "00112233445566778899aabbccddeeff";
+        let pair = |ip: &str| lock(&server.tvs).paired = vec![Paired { token: token.into(), tv: Tv { ip: ip.parse().unwrap(), name: "Sala".into() } }];
+        pair("192.168.0.9");
+        assert!(hello(&server, token).contains(r#""paired":false"#), "outro aparelho usou a chave da TV");
+        pair("127.0.0.1");
+        assert!(hello(&server, token).contains(r#""paired":true"#));
+        // Desconectada entre a conferência da chave e a abertura do vídeo.
+        let home = Ipv4Addr::LOCALHOST.into();
+        assert!(server.open(Wanted::default(), token, home).is_ok());
+        server.forget(home);
+        assert_eq!(server.open(Wanted::default(), token, home).err(), Some(Refusal::Forgotten));
+        assert!(lock(&server.current).is_none());
+        server.stop();
+        thread::sleep(Duration::from_millis(200));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_tv_about_to_say_yes_has_room() {
+        let (server, dir) = server("vaga");
+        let ip: IpAddr = "192.168.0.9".parse().unwrap();
+        let offer = |at| lock(&server.tvs).offered = vec![(Paired { token: String::new(), tv: Tv { ip, name: "Sala".into() } }, at)];
+        offer(Instant::now());
+        assert_eq!(server.known_tvs(), [ip]);
+        if let Some(old) = Instant::now().checked_sub(OFFER_LASTS) {
+            offer(old);
+            assert!(server.known_tvs().is_empty());
+        }
+        server.stop();
+        thread::sleep(Duration::from_millis(200));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn silent_connections_do_not_block_the_others() {
         let (stranger, other, tv): (IpAddr, IpAddr, IpAddr) = ("192.168.0.50".parse().unwrap(), "192.168.0.51".parse().unwrap(), "192.168.0.9".parse().unwrap());
         let mut open = HashMap::new();
@@ -725,7 +788,7 @@ mod tests {
         assert!(!server.is_stopped());
         server.stop();
         assert!(server.is_stopped());
-        assert!(server.open(Wanted::default()).is_none());
+        assert_eq!(server.open(Wanted::default(), "", Ipv4Addr::LOCALHOST.into()).err(), Some(Refusal::Stopped));
         thread::sleep(Duration::from_millis(200));
         let _ = std::fs::remove_dir_all(dir);
     }

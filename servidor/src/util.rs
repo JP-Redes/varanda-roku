@@ -16,18 +16,30 @@ pub fn random_bytes<const N: usize>() -> [u8; N] {
     out
 }
 
+/// Pede a função pela pasta do sistema. Ligada ao executável, a de costume (`RtlGenRandom`) traria a cryptbase.dll, que o
+/// Windows procura primeiro na pasta do programa.
 #[cfg(windows)]
 fn fill_random(out: &mut [u8]) -> std::io::Result<()> {
-    #[link(name = "advapi32")]
+    #[link(name = "kernel32")]
     extern "system" {
-        #[link_name = "SystemFunction036"]
-        fn rtl_gen_random(buffer: *mut u8, length: u32) -> u8;
+        fn LoadLibraryExW(name: *const u16, file: *mut u8, flags: u32) -> *mut u8;
+        fn GetProcAddress(library: *mut u8, name: *const u8) -> *mut u8;
     }
-    // SAFETY: o ponteiro e o tamanho descrevem exatamente `out`.
-    if unsafe { rtl_gen_random(out.as_mut_ptr(), out.len() as u32) } == 0 {
-        return Err(std::io::Error::last_os_error());
+    static FOUND: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    let at = *FOUND.get_or_init(|| {
+        let name: Vec<u16> = "bcryptprimitives.dll\0".encode_utf16().collect();
+        // SAFETY: textos terminados em zero; 0x800 procura só na pasta do sistema.
+        unsafe {
+            let library = LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), 0x800);
+            if library.is_null() { 0 } else { GetProcAddress(library, c"ProcessPrng".as_ptr().cast()) as usize }
+        }
+    });
+    if at == 0 {
+        return Err(std::io::ErrorKind::Unsupported.into());
     }
-    Ok(())
+    // SAFETY: a assinatura é a documentada; o ponteiro e o tamanho descrevem exatamente `out`.
+    let done = unsafe { std::mem::transmute::<usize, unsafe extern "system" fn(*mut u8, usize) -> i32>(at)(out.as_mut_ptr(), out.len()) };
+    if done == 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }
 }
 
 #[cfg(not(windows))]

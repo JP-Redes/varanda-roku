@@ -110,7 +110,7 @@ sub main()
     text = "#EXTM3U" + crlf + line + crlf + "#EXTVLCOPT:http-user-agent=Teste/1" + crlf + "https://tv/a.m3u8" + crlf
     text = text + "#EXTINF:-1,Canal B" + crlf + "#EXTGRP:Esportes" + crlf + "http://tv/b" + crlf
     text = text + "#EXTINF:-1,Filme" + crlf + "http://tv/movie/u/p/1.mkv" + crlf + "http://solto/sem-nome" + crlf
-    state = newParser()
+    state = newParser("http://tv/lista.m3u")
     parseChannels(text, state)
     check("so canais", state.list.count(), 2)
     check("canal completo", state.list[0], { agent: "Teste/1", group: "Notícias, ao vivo", logo: "https://l.exemplo/a.png", name: "Canal A, o primeiro (720p)", referer: "", url: "https://tv/a.m3u8", guide: state.list[0].guide })
@@ -118,9 +118,13 @@ sub main()
     inside = "#EXTM3U url-tvg=" + Chr(34) + "http://192.168.0.1/guia.xml,https://g.exemplo/x.xml" + Chr(34) + crlf + line.Replace("https://l.exemplo", "http://192.168.0.1") + crlf + "https://tv.exemplo/a" + crlf
     state2 = newParser("https://listas.exemplo/a.m3u")
     parseChannels(inside, state2)
+    parseChannels(line + crlf + "http://192.168.0.1/reiniciar" + crlf + line + crlf + "http://127.0.0.1:8060/a" + crlf, state2)
+    check("canal para dentro da casa", [state2.list.count(), state2.list[0].url], [1, "https://tv.exemplo/a"])
     check("logo e guia para dentro da casa", [state2.list[0].logo, state2.guides], ["", ["https://g.exemplo/x.xml"]])
     state2 = newParser("http://192.168.0.7/a.m3u")
     parseChannels(inside, state2)
+    parseChannels(line + crlf + "http://192.168.0.1/canal" + crlf, state2)
+    check("canal da casa em lista da casa", state2.list.count(), 2)
     check("lista da casa pode", [state2.list[0].logo, state2.guides.count()], ["http://192.168.0.1/a.png", 2])
     check("grupo em outra linha", [state.list[1].name, state.list[1].group], ["Canal B", "Esportes"])
     state = newParser()
@@ -252,6 +256,8 @@ sub main()
     ' ---- Pelo Varanda Servidor ----
     key = "00112233445566778899aabbccddeeff"
     crlf = Chr(13) + Chr(10)
+    check("chave so vale do mesmo endereco", [deskDoor("k 10.0.0.2", "k 10.0.0.2", ""), deskDoor("k 10.0.0.3", "k 10.0.0.2", "")], ["open", "ask"])
+    check("pergunta aberta na tela", [deskDoor("k 10.0.0.2", "", "k 10.0.0.2"), deskDoor("k 10.0.0.3", "", "k 10.0.0.2")], ["wait", "busy"])
     check("chave do app", deskKey("GET /servicos HTTP/1.1" + crlf + "Authorization: Bearer " + key + crlf + crlf), key)
     check("chave torta", deskKey("GET /servicos HTTP/1.1" + crlf + "Authorization: Bearer 123" + crlf + crlf), "")
     check("pedido com texto", deskOrder({ service: "iptv", text: " http://a/b.m3u " }), { service: "iptv", text: "http://a/b.m3u" })

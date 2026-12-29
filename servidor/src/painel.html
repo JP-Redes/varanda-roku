@@ -200,6 +200,7 @@ ul > li, .chegou { animation: subir .3s cubic-bezier(.2, .7, .3, 1) both; }
   <section>
     <div class="topo"><h2>TVs</h2><button class="texto" id="procurar">[[Procurar de novo]]</button></div>
     <ul id="tvs"></ul>
+    <p class="nota" id="iguais" hidden></p>
     <p class="nota" id="vazio" hidden></p>
     <p id="aviso" role="status"></p>
     <details>
@@ -219,6 +220,7 @@ ul > li, .chegou { animation: subir .3s cubic-bezier(.2, .7, .3, 1) both; }
     <p>[[Escolha um serviço, siga os passos e envie daqui, sem digitar com o controle.]]</p>
     <h2>[[Sua TV]]</h2>
     <ul id="portas"></ul>
+    <p class="nota" id="iguaisServicos" hidden></p>
     <p class="nota" id="passoTv"></p>
     <p class="recado" id="recadoTv" role="status"></p>
     <details id="porIp">
@@ -311,7 +313,7 @@ function mostrar(e) {
     const div = document.createElement("div"), b = document.createElement("button");
     const nome = document.createElement("strong"), estado = document.createElement("small");
     nome.textContent = t.nome;
-    estado.textContent = { conectada: "[[Conectada]]", esperando: "[[Confirme na tela da TV]]", nova: t.ip }[t.estado];
+    estado.textContent = { conectada: "[[Conectada]]" + ` (${t.ip})`, esperando: "[[Confirme na tela da TV]]" + ` (${t.ip})`, nova: t.ip }[t.estado];
     if (t.estado === "esperando") estado.prepend(espera());
     div.append(nome, estado);
     b.textContent = t.estado === "conectada" ? "[[Desconectar]]" : "[[Conectar]]";
@@ -322,6 +324,7 @@ function mostrar(e) {
     if (foco) b.focus();
   });
   $("tvs").hidden = !e.tvs.length;
+  avisarIguais("iguais", e.tvs);
   $("vazio").hidden = e.tvs.length > 0;
   if ($("vazio").dataset.procurando !== String(e.procurando)) {
     $("vazio").dataset.procurando = e.procurando;
@@ -517,6 +520,12 @@ function mostrarCodigo(id, entrada) {
   caixa.append(copiar);
   caixa.scrollIntoView({ block: "nearest" });
 }
+// O nome é a própria TV que diz: outro aparelho da rede pode usar o mesmo. Só o IP diferencia.
+function avisarIguais(id, tvs) {
+  const nomes = tvs.map(t => t.nome.trim().toLowerCase()), igual = tvs.find((t, i) => nomes.indexOf(nomes[i]) !== i);
+  $(id).hidden = !igual;
+  $(id).textContent = igual ? com("[[Há mais de uma TV com o nome {}. Confira o IP: na TV, ele fica em Configurações, Rede, Sobre.]]", igual.nome) : "";
+}
 async function verTv() {
   const e = await pedir("servicos"), quadro = e.quadro;
   voltou();
@@ -526,7 +535,7 @@ async function verTv() {
     repor($("portas"), ...vistas.map(t => {
       const li = feito("li"), div = feito("div");
       li.innerHTML = TV;
-      const estado = feito("small", "", { pedir: "[[Tela Serviços aberta]]", esperando: "[[Confirme na tela da TV]]", aberta: "[[Pronta para receber]]" }[t.porta]);
+      const estado = feito("small", "", { pedir: "[[Tela Serviços aberta]]", esperando: "[[Confirme na tela da TV]]", aberta: "[[Pronta para receber]]" }[t.porta] + ` (${t.ip})`);
       if (t.porta === "esperando") estado.prepend(espera());
       div.append(feito("strong", "", t.nome), estado);
       li.append(div);
@@ -535,6 +544,7 @@ async function verTv() {
     }));
   }
   $("portas").hidden = !vistas.length;
+  avisarIguais("iguaisServicos", vistas);
   $("passoTv").hidden = vistas.length > 0;
   $("porIp").hidden = vistas.length > 0;
   if (vistas.length) $("recadoTv").textContent = quadro && !usado ? quadro.nota : "";

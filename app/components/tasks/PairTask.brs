@@ -56,6 +56,7 @@ sub serve()
                     wrong = respond(client, failures)
                     failures[client.from] = toInt(failures[client.from]) + wrong
                     failures.all = failures.all + wrong
+                    if guessedTooMuch(failures) then m.top.pin = (99999 + Rnd(900000)).toStr()
                     finished = true
                 end if
                 if finished then
@@ -100,9 +101,17 @@ function countFrom(clients as object, from as string) as integer
     return count
 end function
 
-' Dez erros do mesmo aparelho, ou quarenta de todos, encerram as tentativas até a tela abrir de novo.
+' Dez erros encerram as tentativas do aparelho até a tela abrir de novo. Os outros continuam: ninguém fecha a
+' página para a casa toda.
 function mayTry(failures as object, from as string) as boolean
-    return toInt(failures[from]) < 10 and failures.all < 40
+    return toInt(failures[from]) < 10
+end function
+
+' Muitos erros somados são alguém tentando adivinhar por vários endereços: o código da TV muda e a conta recomeça.
+function guessedTooMuch(failures as object) as boolean
+    if failures.all < 40 then return false
+    failures.all = 0
+    return true
 end function
 
 function requestComplete(data as string) as boolean
@@ -144,6 +153,11 @@ function respond(client as object, failures as object) as integer
     page = { titulo: m.top.title, texto: m.top.lead, rotulo: m.top.label, exemplo: m.top.example, aviso: "", tipo: "", idioma: metaLanguage(), codigo: codeFromQuery(client.data), endereco: "" }
     wrong = 0
     if hasPrefix(client.data, "POST ") then
+        ' Um site aberto no celular não pode gastar as tentativas dele.
+        if fromElsewhere(client.data) then
+            reply(client.socket, "403 Forbidden", "text/plain", CreateObject("roByteArray"))
+            return 0
+        end if
         form = formFields(body)
         page.endereco = toText(form.url).Trim()
         if not mayTry(failures, client.from) then
@@ -179,7 +193,8 @@ function respond(client as object, failures as object) as integer
     return wrong
 end function
 
-' O Varanda Servidor configura os serviços por aqui. A chave é dele, e só vale depois do sim na TV.
+' O Varanda Servidor configura os serviços por aqui. A chave é dele, e só vale depois do sim na TV e vinda do mesmo
+' endereço: ela viaja sem criptografia, e outro aparelho da rede pode tê-la lido.
 sub attendDesk(client as object, path as string, body as string)
     key = deskKey(client.data)
     if path <> "/servicos" or key = "" or fromPage(client.data) then
@@ -190,11 +205,14 @@ sub attendDesk(client as object, path as string, body as string)
     posted = hasPrefix(client.data, "POST ")
     status = "200 OK"
     answer = ""
+    door = deskDoor(key + " " + client.from, m.top.allowed, m.top.waiting)
     if posted and toText(form.action) = "entrar" then
-        if key <> m.top.allowed then m.top.knock = { key: key, name: deskName(form.name) }
-    else if key <> m.top.allowed then
+        if door = "ask" then m.top.knock = { key: key, from: client.from, name: deskName(form.name) }
+        ' Há uma pergunta de outro aparelho na tela: melhor dizer que não deu do que deixá-lo esperando.
+        if door = "busy" then status = "409 Conflict"
+    else if door <> "open" then
         status = "401 Unauthorized"
-        if key = m.top.waiting then answer = "wait=1"
+        if door = "wait" then answer = "wait=1"
     else if posted then
         order = deskOrder(form)
         if order = invalid then status = "400 Bad Request" else m.top.order = order

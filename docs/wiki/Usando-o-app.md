@@ -40,12 +40,14 @@ Com **Tentar outra fonte quando uma falha** ligado, o app passa sozinho para a p
 | Tecla | O que faz |
 |---|---|
 | OK | Aciona o botão escolhido; com os controles escondidos, pausa |
-| Esquerda e direita | Troca de botão; na barra de tempo, salta 10 segundos |
-| Segurar esquerda ou direita, na barra | Percorre o vídeo cada vez mais rápido |
+| Esquerda e direita | Troca de botão; na barra de tempo, salta 10 segundos, depois 20, 30 e assim por diante a cada toque seguido |
+| Segurar esquerda ou direita, na barra | Percorre o vídeo cada vez mais rápido, até soltar |
 | Para cima e para baixo | Alterna entre a barra de tempo e os botões |
 | Avançar e retroceder | Salta 30 segundos |
 | `*` | Áudio e legendas |
 | Voltar | Esconde os controles; de novo, sai do vídeo |
+
+Para ir longe, segure o botão: do começo ao meio de um filme leva uns 10 segundos. O tempo escolhido acompanha o ponto da barra, e o vídeo só salta quando você para. **OK** salta na hora e **Voltar** desiste. Os botões de voltar e avançar 10 s também aceitam toques seguidos e **OK** apertado.
 
 Os botões são: voltar 10 s, pausar, avançar 10 s, **assistir junto**, **episódios**, áudio e legendas, outras fontes e próximo episódio.
 

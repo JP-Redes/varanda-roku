@@ -375,6 +375,15 @@ function deskKey(data as string) as string
     return found[1]
 end function
 
+' Situação de quem chama, pela chave e pelo endereço dele juntos: "open", "wait" (a pergunta dele está na tela),
+' "busy" (a de outro está) ou "ask".
+function deskDoor(guest as string, allowed as string, waiting as string) as string
+    if guest = allowed then return "open"
+    if guest = waiting then return "wait"
+    if waiting <> "" then return "busy"
+    return "ask"
+end function
+
 function deskName(raw as dynamic) as string
     return Left(plainText(toText(raw, "Varanda Servidor")), 40)
 end function

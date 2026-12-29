@@ -9,6 +9,9 @@ A TV recusou o formato. Prefira fontes 1080p em H.264.
 **Aparece "fontes omitidas"**
 São links que a Roku não toca, ou torrents sem um servidor ligado. Veja [Torrents](Addons#torrents).
 
+**"O servidor desconectou esta TV"**
+O endereço da TV na rede mudou, ou ela foi desconectada no servidor. Abra **Ajustes > Torrents** na TV e, no Varanda Servidor, use **Conectar** de novo. Para não acontecer outra vez, reserve o IP da TV no roteador.
+
 **"Este torrent não começou"**
 Pouca gente está compartilhando o arquivo, ou o servidor foi fechado. Tente outra fonte ou, em **Ajustes > Torrents**, escolha o servidor para testar.
 

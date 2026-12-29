@@ -15,6 +15,12 @@ function blurImage(uri as string) as object
         files.Delete(source)
         return { uri: uri, file: "" }
     end if
+    ' Um arquivo pequeno pode abrir em uma imagem enorme e derrubar o app por falta de memória.
+    if not fitsMemory(pictureSize(source)) then
+        print "[fundo] imagem grande demais ou de tipo desconhecido"
+        files.Delete(source)
+        return { uri: uri, file: "" }
+    end if
     picture = CreateObject("roBitmap", source)
     files.Delete(source)
     if picture = invalid then return { uri: uri, file: "" }
@@ -28,6 +34,50 @@ function blurImage(uri as string) as object
     end for
     m.global.blur = { uri: uri, file: path, keep: "desfoque_" + name + ".png" }
     return { uri: uri, file: path }
+end function
+
+function fitsMemory(size as object) as boolean
+    return size.w > 0 and size.h > 0 and size.w <= 4096 and size.h <= 4096 and size.w * size.h <= 3840 * 2160
+end function
+
+' Largura e altura escritas no começo do arquivo: PNG, JPEG, WebP ou GIF. Zero quando não dá para saber.
+function pictureSize(path as string) as object
+    bytes = CreateObject("roByteArray")
+    ' Num JPEG, o tamanho vem depois das informações da câmera e da miniatura.
+    bytes.ReadFile(path, 0, 262144)
+    return readSize(bytes)
+end function
+
+function readSize(b as object) as object
+    none = { w: 0, h: 0 }
+    count = b.Count()
+    if count < 30 then return none
+    if b[0] = &h89 and b[1] = &h50 and b[2] = &h4E and b[3] = &h47 then
+        ' Acima de 65535 a conta nem precisa ser feita.
+        if b[16] > 0 or b[17] > 0 or b[20] > 0 or b[21] > 0 then return none
+        return { w: b[18] * 256 + b[19], h: b[22] * 256 + b[23] }
+    else if b[0] = &h47 and b[1] = &h49 and b[2] = &h46 then
+        return { w: b[6] + b[7] * 256, h: b[8] + b[9] * 256 }
+    else if b[0] = &h52 and b[1] = &h49 and b[2] = &h46 and b[3] = &h46 and b[8] = &h57 and b[9] = &h45 then
+        if b[15] = &h58 then return { w: 1 + b[24] + b[25] * 256 + b[26] * 65536, h: 1 + b[27] + b[28] * 256 + b[29] * 65536 }
+        if b[15] = &h4C then return { w: 1 + b[21] + (b[22] and 63) * 256, h: 1 + (b[22] >> 6) + b[23] * 4 + (b[24] and 15) * 1024 }
+        return { w: b[26] + (b[27] and 63) * 256, h: b[28] + (b[29] and 63) * 256 }
+    else if b[0] <> &hFF or b[1] <> &hD8 then
+        return none
+    end if
+    at = 2
+    while at + 9 < count
+        if b[at] <> &hFF then return none
+        mark = b[at + 1]
+        if mark = &hFF then
+            at = at + 1
+        else if mark >= &hC0 and mark <= &hCF and mark <> &hC4 and mark <> &hC8 and mark <> &hCC then
+            return { w: b[at + 7] * 256 + b[at + 8], h: b[at + 5] * 256 + b[at + 6] }
+        else
+            at = at + 2 + b[at + 2] * 256 + b[at + 3]
+        end if
+    end while
+    return none
 end function
 
 ' Média das cores em uma grade, com 4 x 4 amostras por célula e a imagem cortada em 16:9.

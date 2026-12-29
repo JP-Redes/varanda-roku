@@ -740,5 +740,8 @@
 "Este endereço não usa https: alguém no caminho pode ver ou trocar o que o addon envia.": "This address does not use https: someone along the way could see or change what the addon sends.",
 "Confirme o addon na TV.": "Confirm the addon on the TV.",
 "Enviado por ": "Sent by ",
-"O addon não foi adicionado.": "The addon was not added."
+"O addon não foi adicionado.": "The addon was not added.",
+"Endereço do aparelho: ": "Device address: ",
+"Confirme o servidor na TV.": "Confirm the server on the TV.",
+"O Jellyfin não foi conectado.": "Jellyfin was not connected."
 }

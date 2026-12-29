@@ -170,6 +170,17 @@ function fromPage(data as string) as boolean
     return not CreateObject("roRegex", "\nhost:\s*\d{1,3}(\.\d{1,3}){3}(:\d+)?\s*\r?\n", "i").IsMatch(head)
 end function
 
+' O formulário da TV veio de outra página? O navegador diz de onde em Origin; um nome no lugar do IP em Host também
+' denuncia um site de fora.
+function fromElsewhere(data as string) as boolean
+    head = headOf(data)
+    host = CreateObject("roRegex", "\nhost:\s*(\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?)\s*\r?\n", "i").Match(head)
+    if host.count() < 2 then return true
+    origin = CreateObject("roRegex", "\norigin:\s*(\S+)", "i").Match(head)
+    if origin.count() > 1 and LCase(origin[1]) <> "http://" + host[1] then return true
+    return CreateObject("roRegex", "\nsec-fetch-site:\s*(cross-site|same-site)", "i").IsMatch(head)
+end function
+
 function requestPath(data as string) as string
     parts = Left(data, 2048).Split(" ")
     if parts.count() < 2 then return ""
@@ -239,4 +250,34 @@ end function
 function decimalMark() as string
     if appLanguage() = "en" then return "."
     return ","
+end function
+
+' ---- Avançar e voltar no vídeo ----
+
+' Quanto o toque de número `count` anda: 10, 20, 30… O teto acompanha a duração, para um vídeo curto não acabar em
+' três toques.
+function tapJump(seconds as integer, count as integer, duration as integer) as integer
+    most = Int(duration / 200) * 10
+    if most < 10 then most = 10
+    if most > 120 then most = 120
+    if most < Abs(seconds) then most = Abs(seconds)
+    jump = Abs(seconds) * count
+    if jump > most then jump = most
+    if seconds < 0 then return -jump
+    return jump
+end function
+
+' Quanto o vídeo anda a cada batida com o botão apertado. Acelera 15% por vez; no teto, ele inteiro passa em uns 13
+' segundos, seja um episódio ou um filme.
+function holdJump(seconds as integer, turns as integer, duration as integer) as integer
+    most = Int(duration / 60)
+    if most < Abs(seconds) then most = Abs(seconds)
+    jump = Abs(seconds)
+    for i = 2 to turns
+        if jump >= most then exit for
+        jump = jump * 1.15
+    end for
+    if jump > most then jump = most
+    if seconds < 0 then return -Int(jump)
+    return Int(jump)
 end function

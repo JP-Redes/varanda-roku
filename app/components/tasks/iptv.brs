@@ -141,7 +141,7 @@ sub readChannels(path as string, state as object)
     end while
 end sub
 
-' base: o endereço da lista. Ela não pode apontar logos e guias para dentro da casa, a menos que venha de lá.
+' base: o endereço da lista. Ela não pode apontar canais, logos e guias para dentro da casa, a menos que venha de lá.
 function newParser(base = "" as string) as object
     return { list: [], valid: false, full: false, pending: invalid, guides: [], base: base }
 end function
@@ -155,7 +155,7 @@ sub parseChannels(text as string, state as object)
             if state.pending <> invalid then
                 channel = state.pending
                 state.pending = invalid
-                if isLiveLink(line) then
+                if isLiveLink(line) and imageFrom(state.base, line) <> "" then
                     if state.list.count() >= maxChannels() then
                         state.full = true
                         return

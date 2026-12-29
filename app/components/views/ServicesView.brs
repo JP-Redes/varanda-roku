@@ -192,8 +192,9 @@ end sub
 sub onKnock()
     if m.closed or m.top.getScene().dialog <> invalid or m.denied >= 3 then return
     m.knock = m.desk.knock
-    m.desk.waiting = m.knock.key
-    showDialog(txt("Configurar por ") + m.knock.name + "?", txt("Enquanto esta tela estiver aberta, esse aparelho poderá conectar serviços a esta TV."), [txt("Cancelar"), txt("Permitir")], "onKnocked")
+    m.desk.waiting = m.knock.key + " " + m.knock.from
+    ' O nome é o próprio aparelho que diz; o endereço, não.
+    showDialog(txt("Configurar por ") + m.knock.name + "?", txt("Endereço do aparelho: ") + m.knock.from + Chr(10) + txt("Enquanto esta tela estiver aberta, esse aparelho poderá conectar serviços a esta TV."), [txt("Cancelar"), txt("Permitir")], "onKnocked")
 end sub
 
 sub onKnocked()
@@ -202,7 +203,7 @@ sub onKnocked()
     m.desk.waiting = ""
     if confirmed then
         m.denied = 0
-        m.desk.allowed = m.knock.key
+        m.desk.allowed = m.knock.key + " " + m.knock.from
         m.guest = m.knock.name
         say(txt("Pronto. Continue em ") + m.knock.name + ".")
     else
@@ -226,11 +227,22 @@ sub onOrder()
         showDialog(txt("Adicionar este addon?"), txt("Enviado por ") + m.guest + ": " + addonNotice(m.addonUrl), [txt("Cancelar"), txt("Adicionar")], "onAddonAnswer")
     else if not jumpTo(order.service) then
         say(txt("Esse serviço já está conectado. Para trocar a conta, desconecte na TV."))
+    else if order.service = "jellyfin" and jellyfinAddress(order.text) <> "" then
+        ' A senha do Jellyfin será digitada para esse servidor: a pessoa confere qual é.
+        m.jellyfinUrl = jellyfinAddress(order.text)
+        say(txt("Confirme o servidor na TV."))
+        showDialog(askTexts("jellyfin").title + "?", txt("Enviado por ") + m.guest + ": " + m.jellyfinUrl, [txt("Cancelar"), txt("Conectar")], "onJellyfinAnswer")
     else if needsText(order.service) or (historyName(order.service) <> "" and order.text <> "") then
         apply(order.service, order.text)
     else
         askCode(order.service)
     end if
+end sub
+
+sub onJellyfinAnswer()
+    confirmed = m.top.getScene().dialog.buttonSelected = 1
+    closeDialog()
+    if confirmed then apply("jellyfin", m.jellyfinUrl) else say(txt("O Jellyfin não foi conectado."))
 end sub
 
 sub onAddonAnswer()
@@ -271,6 +283,7 @@ sub ask(action as string)
         m.pair.pin = m.phonePin.text
         m.pair.observeField("address", "onAddress")
         m.pair.observeField("submitted", "onSubmitted")
+        m.pair.observeField("pin", "onNewPin")
         m.pair.observeField("state", "onPairState")
         m.pair.setFields(texts)
         m.pair.control = "run"
@@ -293,6 +306,12 @@ end sub
 sub onAddress()
     m.phoneAddress.text = m.pair.address.Replace("http://", "")
     m.phonePaper.visible = paintQr(m.phonePaper, m.pair.address + "/?c=" + m.phonePin.text, 9)
+end sub
+
+' Alguém errou demais tentando adivinhar: a escuta trocou o código.
+sub onNewPin()
+    m.phonePin.text = m.pair.pin
+    if m.pair.address <> "" then onAddress()
 end sub
 
 sub onPairState()
@@ -492,7 +511,8 @@ sub onEntry(event as object)
     ' No Real-Debrid o QR abre a página, mas o código ainda é digitado.
     if entry.link = entry.page then m.loginPage.text = txt("Digite este código na página que abrir: ") + entry.page.Replace("https://", "")
     if entry.service = "jellyfin" then
-        m.loginTitle.text = entry.server
+        ' O nome vem do servidor, que pode dizer qualquer coisa. O endereço é o que a TV usa.
+        m.loginTitle.text = hostOf(entry.url)
         m.loginLead.text = txt("No Jellyfin do celular ou do computador, abra Conexão rápida e digite:")
         m.loginPage.text = txt("Prefere usuário e senha? Aperte OK de novo.")
     end if
@@ -571,7 +591,7 @@ sub askUser()
     m.poll.control = "stop"
     m.loginEntry = m.entry
     say(txt("Falta o usuário e a senha do Jellyfin. Digite na TV."))
-    keyboard(txt("Usuário do Jellyfin"), txt("O mesmo que você usa no servidor ") + m.entry.server + ".", "onUser")
+    keyboard(txt("Usuário do Jellyfin"), txt("O mesmo que você usa no servidor ") + hostOf(m.entry.url) + " (" + m.entry.server + ").", "onUser")
     watchKeyboard()
 end sub
 

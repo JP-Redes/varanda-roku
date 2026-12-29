@@ -33,7 +33,7 @@ const util = fs.readFileSync(app("source/util.brs"), "utf8");
 const utilFile = path.join(temp, "util.brs");
 fs.writeFileSync(utilFile, util.replace(/^function appLanguage\([\s\S]*?^end function/m, 'function appLanguage() as string\n    return "pt"\nend function'));
 
-const shared = [utilFile, httpFile, app("source/look.brs"), app("source/addons.brs"), app("source/store.brs"), app("source/services.brs"), app("components/tasks/debrid.brs"), app("components/tasks/saved.brs"), app("components/tasks/jellyfin.brs"), app("components/tasks/iptv.brs"), app("components/tasks/epg.brs"), app("components/tasks/collections.brs"), app("components/tasks/history.brs"), app("components/tasks/ratings.brs"), app("components/tasks/update.brs"), app("source/party.brs"), app("components/tasks/room.brs"), app("components/tasks/PartyTask.brs"), cloudFile, pairFile, path.join(__dirname, "base.brs")];
+const shared = [utilFile, httpFile, app("source/look.brs"), app("source/addons.brs"), app("source/store.brs"), app("source/services.brs"), app("components/tasks/debrid.brs"), app("components/tasks/saved.brs"), app("components/tasks/jellyfin.brs"), app("components/tasks/iptv.brs"), app("components/tasks/blur.brs"), app("components/tasks/epg.brs"), app("components/tasks/collections.brs"), app("components/tasks/history.brs"), app("components/tasks/ratings.brs"), app("components/tasks/update.brs"), app("source/party.brs"), app("components/tasks/room.brs"), app("components/tasks/PartyTask.brs"), cloudFile, pairFile, path.join(__dirname, "base.brs")];
 
 // Escala de letras descrita em look.brs.
 const scale = new Set([27, 30, 36, 54, 75, 96]);

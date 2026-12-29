@@ -16,23 +16,23 @@ HTTP/1.1 na rede de casa. O servidor atende na porta **11480**; a TV escuta na *
 
 A TV recusa pedidos feitos por páginas: com `Origin`, `Referer` ou `Sec-Fetch-*`, ou com um nome em `Host` no lugar do IP. Enquanto houver uma pergunta aberta na tela, outro pedido é ignorado.
 
-A chave vai em `Authorization: Bearer <chave>`. Desconectar a TV no painel a invalida.
+A chave vai em `Authorization: Bearer <chave>` e só vale vinda do endereço em que a TV foi conectada. Se a TV mudar de endereço, o servidor responde `401` e é preciso conectar de novo. Desconectar a TV no painel também a invalida.
 
 ## Configurar os serviços da TV
 
-Só com **Ajustes > Serviços** aberta na TV, na porta 11481. O app cria uma chave de 128 bits para cada TV, que vai em `Authorization: Bearer <chave>` em todos os pedidos e só vale até a tela fechar. Ele só fala com a TV que a pessoa escolheu. Corpos e respostas são formulários.
+Só com **Ajustes > Serviços** aberta na TV, na porta 11481. O app cria uma chave de 128 bits para cada TV, que vai em `Authorization: Bearer <chave>` em todos os pedidos e só vale até a tela fechar, vinda do aparelho que recebeu a permissão. Ele só fala com a TV que a pessoa escolheu. Corpos e respostas são formulários.
 
 | Pedido | Resposta |
 |---|---|
-| `POST /servicos` com `action=entrar&name=<nome>` | `200`; a TV pergunta na tela se permite |
+| `POST /servicos` com `action=entrar&name=<nome>` | `200`; a TV pergunta na tela se permite, mostrando o endereço de quem pediu. `409` se já houver a pergunta de outro aparelho na tela |
 | `GET /servicos` | `401` sem permissão (`wait=1` enquanto a TV espera a resposta); `200` com o quadro |
 | `POST /servicos` com `action=conectar&service=<serviço>&text=<texto>` | `200`, `400` ou `401` |
 
-Cada `addon` enviado também precisa ser confirmado na TV.
+Cada `addon` e cada endereço de `jellyfin` enviados também precisam ser confirmados na TV.
 
 Serviços: `addon`, `jellyfin`, `iptv`, `guide`, `mdblist`, `tmdb`, `collections` e `premiumize` levam o endereço ou a chave em `text`; `realdebrid` e `torbox` devolvem um código no quadro. `trakt` e `simkl` fazem os dois: `text` leva o Client ID (no Trakt, também o Client Secret, separados por espaço) e o quadro devolve o código. Com as chaves já na TV, `text` pode ir vazio.
 
-Quadro: `note` (aviso da TV), `on` (serviço ligado, pode repetir) e, com um código à espera, `login`, `code` e `link`. O app só abre `link` se ele for do próprio serviço.
+Quadro: `note` (aviso da TV), `on` (serviço ligado, pode repetir) e, com um código à espera, `login`, `code` e `link`. O app só abre `link` se ele for do próprio serviço; no `jellyfin`, se for do endereço que ele enviou.
 
 ## Pedidos
 

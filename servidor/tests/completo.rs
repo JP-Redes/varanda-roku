@@ -161,7 +161,7 @@ impl House {
     fn new(name: &str, cache: u64) -> Self {
         let dir = std::env::temp_dir().join(format!("varanda-teste-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("pareados.txt"), format!("{TOKEN} 192.168.0.9 Sala\n")).unwrap();
+        std::fs::write(dir.join("pareados.txt"), format!("{TOKEN} 127.0.0.1 Sala\n")).unwrap();
         let session = Config { cache_dir: dir.join("cache"), cache_bytes: cache, upload_rate: 1 << 20, public_network: false, sharing: Default::default(), allow_local: true };
         let server = Server::start(Options { port: 0, data_dir: dir.clone(), name: "Teste".into(), session }).unwrap();
         Self { server, dir }
@@ -308,6 +308,6 @@ fn only_the_paired_tv_may_open() {
     let stranger = String::from_utf8(house.ask("GET", "/v1/ola", "", "").2).unwrap();
     assert!(stranger.contains(r#""name":"","paired":false"#), "{stranger}");
     assert!(house.api("GET", "/v1/ola", "").1.contains(r#""paired":true"#));
-    assert_eq!(house.ask("POST", "/painel/esquecer", &key, "ip=192.168.0.9").0, 200);
+    assert_eq!(house.ask("POST", "/painel/esquecer", &key, "ip=127.0.0.1").0, 200);
     assert_eq!(house.api("POST", "/v1/sessions", &body).0, 401);
 }

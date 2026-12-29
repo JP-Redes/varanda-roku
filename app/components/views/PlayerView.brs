@@ -605,6 +605,17 @@ sub drawTime(position as integer)
     m.now.text = clockText(position)
     m.total.text = clockText(m.duration)
     if m.duration > 0 then m.total.text = txt("Termina às ") + clockAt(m.duration - position) + "     " + m.total.text
+    ' Durante a escolha, o tempo acompanha o ponto da barra. Perto do fim, o total dá lugar a ele.
+    left = 97.0
+    seeking = m.seekTarget >= 0
+    size = m.now.boundingRect().width
+    if seeking then left = 97 + width - size / 2
+    if left > 1823 - size then left = 1823 - size
+    if left < 97 then left = 97.0
+    m.now.translation = [left, 789]
+    right = 1823 - m.total.boundingRect().width
+    m.total.translation = [right, 789]
+    if m.live <> true then m.total.visible = not seeking or left + size + 30 < right
 end sub
 
 ' Some sozinho após 4 s tocando; pausado ou durante um salto, permanece.
@@ -653,9 +664,8 @@ sub togglePlay()
     end if
 end sub
 
-' Toques seguidos se somam; o vídeo só salta quando o controle para.
+' Leva o ponto escolhido adiante; o vídeo só salta quando o controle para.
 sub nudge(seconds as integer)
-    if m.duration <= 0 or not mayControl() then return
     m.seekTarget = shownPosition() + seconds
     if m.seekTarget > m.duration - 5 then m.seekTarget = m.duration - 5
     if m.seekTarget < 0 then m.seekTarget = 0
@@ -676,22 +686,21 @@ sub commitSeek()
     showControls()
 end sub
 
-' Segurar a tecla na barra percorre o vídeo cada vez mais rápido.
+' Cada toque seguido anda mais que o anterior; segurar percorre o vídeo cada vez mais rápido.
 sub startHold(seconds as integer)
+    if m.duration <= 0 or not mayControl() then return
+    if m.seekTarget >= 0 and m.holdStep = seconds then m.taps = m.taps + 1 else m.taps = 1
     m.holding = true
     m.holdStep = seconds
     m.holdCount = 0
-    nudge(seconds)
+    nudge(tapJump(seconds, m.taps, m.duration))
     m.holdTimer.control = "start"
 end sub
 
 sub onHold()
     m.holdCount = m.holdCount + 1
     if m.holdCount < 3 then return
-    factor = 1
-    if m.holdCount > 10 then factor = 3
-    if m.holdCount > 22 then factor = 6
-    nudge(m.holdStep * factor)
+    nudge(holdJump(m.holdStep, m.holdCount - 2, m.duration))
 end sub
 
 sub stopHold()
@@ -699,15 +708,18 @@ sub stopHold()
     m.holding = false
     m.holdTimer.control = "stop"
     m.seekTimer.control = "stop"
+    ' Um toque só salta logo; quem está procurando um ponto tem mais tempo para acertar. OK salta na hora.
+    m.seekTimer.duration = 0.6
+    if m.taps > 1 or m.holdCount > 2 then m.seekTimer.duration = 1
     m.seekTimer.control = "start"
 end sub
 
 sub activate()
     id = m.actions[m.button].id
     if id = "back" then
-        nudge(-10)
+        startHold(-10)
     else if id = "ahead" then
-        nudge(10)
+        startHold(10)
     else if id = "play" then
         togglePlay()
     else if id = "tracks" then
@@ -952,7 +964,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = "rewind" then startHold(-30) else startHold(30)
         return true
     else if key = "replay" then
-        nudge(-10)
+        startHold(-10)
         return true
     end if
 

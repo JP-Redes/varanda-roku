@@ -7,8 +7,12 @@ use crate::http::read_until;
 use crate::util::{random_bytes, Home};
 use std::io::Write;
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+/// Quanto esperar em cada uma das duas tentativas por UDP.
+const WAITS: [Duration; 2] = [Duration::from_secs(3), Duration::from_secs(6)];
+/// Um tracker não precisa mandar mais que isto por vez.
+const MAX_ANSWER: usize = 500;
 const MAGIC: u64 = 0x0417_2710_1980;
 
 /// Usados junto com os do link.
@@ -78,6 +82,7 @@ pub fn announce(url: &str, ask: &Announce) -> Option<Answer> {
     let mut targets = (host, address.port).to_socket_addrs().ok()?.filter(|a| ask.allow_local || !home.has(a.ip()));
     let target = targets.next()?;
     let mut answer = if address.udp { udp(target, ask) } else { http(target, &address, ask) }?;
+    answer.peers.truncate(MAX_ANSWER);
     answer.interval = answer.interval.clamp(Duration::from_secs(60), Duration::from_secs(1800));
     Some(answer)
 }
@@ -87,7 +92,7 @@ fn udp(target: SocketAddr, ask: &Announce) -> Option<Answer> {
     socket.connect(target).ok()?;
     let mut hello = MAGIC.to_be_bytes().to_vec();
     hello.extend([0; 4]);
-    let reply = exchange(&socket, hello, 0, 16)?;
+    let reply = exchange(&socket, hello, 0, 16, WAITS)?;
     let mut request = reply[8..16].to_vec();
     request.extend(1u32.to_be_bytes());
     request.extend([0; 4]);
@@ -105,13 +110,13 @@ fn udp(target: SocketAddr, ask: &Announce) -> Option<Answer> {
     request.extend(random_bytes::<4>());
     request.extend(200u32.to_be_bytes());
     request.extend(6881u16.to_be_bytes());
-    let reply = exchange(&socket, request, 1, 20)?;
+    let reply = exchange(&socket, request, 1, 20, WAITS)?;
     let interval = u32::from_be_bytes(reply[8..12].try_into().ok()?);
     Some(Answer { peers: compact_peers(&reply[20..], target.is_ipv6()), interval: Duration::from_secs(u64::from(interval)) })
 }
 
 /// Envia e espera a resposta com o mesmo número de transação (bytes 12 a 16 do pedido), com duas tentativas.
-fn exchange(socket: &UdpSocket, mut request: Vec<u8>, action: u32, min: usize) -> Option<Vec<u8>> {
+fn exchange(socket: &UdpSocket, mut request: Vec<u8>, action: u32, min: usize, waits: [Duration; 2]) -> Option<Vec<u8>> {
     let id = random_bytes::<4>();
     if request.len() == 12 {
         request.extend(id);
@@ -119,10 +124,16 @@ fn exchange(socket: &UdpSocket, mut request: Vec<u8>, action: u32, min: usize) -
         request[12..16].copy_from_slice(&id);
     }
     let mut buffer = vec![0; 4096];
-    for wait in [3, 6] {
+    for wait in waits {
         socket.send(&request).ok()?;
-        socket.set_read_timeout(Some(Duration::from_secs(wait))).ok()?;
-        while let Ok(count) = socket.recv(&mut buffer) {
+        // O prazo é da tentativa inteira: respostas sem sentido não o renovam.
+        let until = Instant::now() + wait;
+        loop {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() || socket.set_read_timeout(Some(left)).is_err() {
+                break;
+            }
+            let Ok(count) = socket.recv(&mut buffer) else { break };
             let reply = &buffer[..count];
             if count >= min && reply[..4] == action.to_be_bytes() && reply[4..8] == id {
                 return Some(reply.to_vec());
@@ -186,6 +197,25 @@ mod tests {
         for bad in ["https://t.org/a", "file:///x", "udp://t.org:99999", "http://a@b/", "http://t.org/a b", "http://t.org/\r\nX: y", "nada"] {
             assert!(!supported(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn meaningless_replies_do_not_extend_the_wait() {
+        let tracker = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+        socket.connect(tracker.local_addr().unwrap()).unwrap();
+        let target = socket.local_addr().unwrap();
+        let (stop, stopped) = std::sync::mpsc::channel::<()>();
+        let noise = std::thread::spawn(move || {
+            while stopped.recv_timeout(Duration::from_millis(10)) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+                let _ = tracker.send_to(&[9; 30], target);
+            }
+        });
+        let start = Instant::now();
+        assert!(exchange(&socket, vec![0; 12], 0, 16, [Duration::from_millis(100); 2]).is_none());
+        assert!(start.elapsed() < Duration::from_secs(3), "{:?}", start.elapsed());
+        drop(stop);
+        noise.join().unwrap();
     }
 
     #[test]

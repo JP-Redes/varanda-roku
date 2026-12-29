@@ -20,14 +20,13 @@ fn main() {
         return;
     }
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") {
-        // O MinGW que vem com o Rust não traz as bibliotecas de importação destas duas, mas sabe usar as próprias DLLs.
+        // O MinGW que vem com o Rust não traz a biblioteca de importação desta, mas sabe usar a própria DLL.
         let system = PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32");
-        for name in ["gdiplus.dll", "dwmapi.dll"] {
-            println!("cargo:rustc-link-arg-bins={}", system.join(name).display());
-        }
+        println!("cargo:rustc-link-arg-bins={}", system.join("gdiplus.dll").display());
     }
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         // As DLLs vêm só da pasta do sistema: o instalador roda em Downloads, onde outra com o mesmo nome poderia estar.
+        // O MinGW não tem essa opção; nele, a proteção é a de win32.rs, que tests/dlls.rs confere.
         println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
