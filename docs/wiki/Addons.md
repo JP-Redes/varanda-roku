@@ -20,8 +20,19 @@ Um addon da internet não pode apontar vídeos ou legendas para aparelhos da sua
 | Detalhes e episódios | Sim |
 | Fontes `http` e `https` diretas | Sim |
 | Legendas | Sim, em português, inglês e espanhol |
+| Canais ao vivo | Sim, em **TV ao vivo** |
 | Torrent | Com o Varanda Servidor ou um serviço pago. Veja [Torrents](#torrents) |
 | Usenet, YouTube, links externos | Não. Veja [Limitações](Limitações) |
+
+## Canais ao vivo
+
+Se um addon tem catálogo do tipo `tv`, os canais dele entram em **TV ao vivo**, junto com os das listas M3U, com grupos, busca e favoritos. Quando o addon informa a programação, ela aparece no guia.
+
+Se o canal tiver mais de uma fonte e a primeira falhar, o Varanda tenta a seguinte. A lista é renovada a cada hora; **Atualizar canais** renova na hora. Canais em torrent não abrem.
+
+Com mais de uma lista ou addon, o primeiro item do menu, **Todas as fontes**, escolhe de onde ver os canais. O app lembra a escolha.
+
+O Varanda não oferece canais. Use addons que você tem o direito de usar.
 
 ## Torrents
 

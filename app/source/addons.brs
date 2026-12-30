@@ -108,6 +108,19 @@ function imageFrom(base as string, value as dynamic) as string
     return ""
 end function
 
+' Os endereços do logo de um addon, separados por espaço. Alguns apontam para um domínio que não abre em toda rede:
+' o segundo é o mesmo arquivo no servidor do próprio addon.
+function logoFrom(base as string, value as dynamic) as string
+    logo = imageFrom(base, toText(value).Replace(" ", "%20"))
+    if logo = "" then return ""
+    parts = logo.Split("/")
+    own = base.Split("/")
+    if parts.count() < 4 or own.count() < 3 or LCase(parts[2]) = LCase(own[2]) then return logo
+    parts[0] = own[0]
+    parts[2] = own[2]
+    return logo + " " + parts.Join("/")
+end function
+
 ' O que a pessoa lê antes de aceitar um addon enviado pela rede.
 function addonNotice(url as string) as string
     text = hostOf(url)
@@ -152,7 +165,7 @@ function slimManifest(url as string, json as dynamic) as dynamic
         if isMap(entry) and toText(entry.id) <> "" and toText(entry.type) <> "" then catalogs.push(slimCatalog(entry))
     end for
     return {
-        url: url, id: toText(json.id), name: plainText(toText(json.name)), description: plainText(toText(json.description))
+        url: url, id: toText(json.id), name: plainText(toText(json.name)), description: plainText(toText(json.description)), logo: logoFrom(url, json.logo)
         resources: asList(json.resources), types: asList(json.types), idPrefixes: asList(json.idPrefixes)
         catalogs: catalogs
     }

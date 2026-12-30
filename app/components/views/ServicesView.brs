@@ -76,10 +76,7 @@ sub build()
     end if
     addService(group, txt("TV ao vivo"), iptvLists().count().toStr() + txt(" de 5"), txt("Lista M3U, ou servidor, usuário e senha do seu provedor (Xtream). OK para adicionar."), { action: "iptv" })
     for each url in iptvLists()
-        ' O endereço pode trazer usuário e senha: mostra só o servidor.
-        kind = txt("Lista de ")
-        if xtreamOf(url) <> invalid then kind = txt("Provedor ")
-        addService(group, kind + hostOf(url), txt("Conectado"), txt("Os canais aparecem em TV ao vivo, no menu do Início. OK para remover."), { action: "iptvOn", url: url })
+        addService(group, listName(url), txt("Conectado"), txt("Os canais aparecem em TV ao vivo, no menu do Início. OK para remover."), { action: "iptvOn", url: url })
     end for
     if iptvLists().count() > 0 then
         if toText(storeRead("iptvGuide", "")) = "" then
@@ -132,8 +129,14 @@ sub build()
 end sub
 
 sub addService(group as object, name as string, state as string, about as string, data as object)
-    group.appendChild(listNode(name, "", { badge: state, about: about, data: data }))
+    group.appendChild(listNode(name, "", { badge: state, about: about, icon: serviceIcon(data), data: data }))
 end sub
+
+function serviceIcon(data as object) as string
+    name = toText(data.service, data.action)
+    if Right(name, 2) = "On" then name = Left(name, Len(name) - 2)
+    return "pkg:/images/sv_" + name + ".png"
+end function
 
 sub onFocused()
     describe(itemAtIndex(m.list, m.list.itemFocused), m.list.itemFocused)
@@ -402,7 +405,7 @@ sub apply(action as string, text as string)
         if state = "ok" then
             build()
             say(txt("Carregando os canais…"))
-            m.listTask = startTask("channels", {}, "onChannels")
+            m.listTask = startTask("channels", { lists: true }, "onChannels")
         else if state = "many" then
             say(txt("São no máximo 5 listas. Remova uma antes."))
         else if state = "full" then

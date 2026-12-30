@@ -153,7 +153,7 @@ public final class MainActivity extends Activity {
         LinearLayout topo = new LinearLayout(this);
         topo.setGravity(Gravity.CENTER_VERTICAL);
         topo.setMinimumHeight(dp(48));
-        topo.addView(new MarcaView(this, true), new LinearLayout.LayoutParams(dp(32), dp(28)));
+        topo.addView(new MarcaView(this, true, dp(28)), new LinearLayout.LayoutParams(dp(32), dp(28)));
         TextView nome = escrever(30, letreiro, 0xFFFFFFFF);
         nome.setText("Varanda");
         nome.setPadding(dp(12), 0, 0, 0);
@@ -169,8 +169,8 @@ public final class MainActivity extends Activity {
             }
         };
         quadro.setBackground(forma(CARTAO));
-        marca = new MarcaView(this, false);
-        quadro.addView(marca, new FrameLayout.LayoutParams(dp(116), dp(102), Gravity.CENTER));
+        marca = new MarcaView(this, false, dp(102));
+        quadro.addView(marca, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         coluna.addView(quadro, medida(ViewGroup.LayoutParams.MATCH_PARENT, 14));
 
         titulo = escrever(31, letreiro, 0xFFFFFFFF);

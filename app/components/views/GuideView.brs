@@ -111,7 +111,7 @@ sub askPrograms()
             channel = m.channels[i]
             if m.asked[channel.url] = invalid then
                 m.asked[channel.url] = true
-                list.push({ url: channel.url, name: channel.name, guide: toText(channel.guide) })
+                list.push(guideChannel(channel))
             end if
         end if
     end for

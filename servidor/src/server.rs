@@ -418,8 +418,9 @@ Compartilhar: {}
                 self.close(Some(id));
                 http::respond(&mut stream, 204, "text/plain", "", b"")
             }
-            ("GET", [""]) if local => http::respond(&mut stream, 200, "text/html; charset=utf-8", "Content-Security-Policy: default-src 'none'; img-src https://images.metahub.space https://image.tmdb.org; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'\r\n", request_lang(&request).page(PAGE).as_bytes()),
+            ("GET", [""]) if local => http::respond(&mut stream, 200, "text/html; charset=utf-8", "Content-Security-Policy: default-src 'none'; img-src 'self' https://images.metahub.space https://image.tmdb.org; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'\r\n", request_lang(&request).page(PAGE).as_bytes()),
             ("GET", ["letra", name]) if local => http::respond(&mut stream, 200, "font/ttf", "", match *name { "titulo.ttf" => TITLE_FONT, "forte.ttf" => STRONG_FONT, _ => TEXT_FONT }),
+            ("GET", ["icone", name]) if local && services::icon(name).is_some() => http::respond(&mut stream, 200, "image/png", "", services::icon(name).unwrap_or_default()),
             (method, ["painel", action]) if local && self.controls(&request) => self.control_panel(&mut stream, method, action, &request),
             _ => problem(&mut stream, 404, "path"),
         }

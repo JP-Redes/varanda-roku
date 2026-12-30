@@ -24,6 +24,7 @@ section { margin-top: 1.6rem; }
 .corpo { padding-bottom: 1.25rem; }
 /* O quadro: a ligação com a TV, a imagem do filme ou o símbolo. */
 .quadro { position: relative; display: grid; place-items: center; aspect-ratio: 160 / 112; margin-bottom: 1.4rem; border-radius: .625rem; background: var(--cartao); overflow: hidden; }
+.viva { overflow: visible; }
 .quadro .viva { width: 46%; }
 .quadro > :not([hidden]) ~ .viva { display: none; }
 .arte { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
@@ -103,6 +104,7 @@ dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6r
 #guias h3:first-child { margin-top: 0; }
 .guia summary { display: flex; align-items: center; gap: 1rem; min-height: 4.6rem; padding: .75rem 1.1rem; color: var(--texto); list-style: none; border-radius: .75rem; }
 .guia summary::-webkit-details-marker { display: none; }
+.guia summary img { flex: none; width: 2.4rem; height: 2.4rem; border-radius: .5rem; }
 .guia summary strong { flex: 1; font-size: 1.125rem; font-weight: 600; }
 .guia summary::after { content: ""; flex: none; width: .5rem; height: .5rem; border: solid var(--suave); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s ease-out; }
 .guia[open] summary::after { transform: rotate(225deg); }
@@ -465,7 +467,8 @@ function montarGuias() {
     if (g.grupo !== grupo) { grupo = g.grupo; $("guias").append(feito("h3", "", grupo)); }
     const caixa = feito("details", "guia"), topo = feito("summary"), dentro = feito("div", "dentro"), passos = feito("ol");
     caixa.id = "guia-" + g.id;
-    topo.append(feito("strong", "", g.nome), feito("small", "", g.preco));
+    const icone = feito("img"); icone.src = "/icone/" + g.id; icone.alt = "";
+    topo.append(icone, feito("strong", "", g.nome), feito("small", "", g.preco));
     passos.append(...g.passos.map(p => feito("li", "", p)));
     dentro.append(feito("p", "nota", g.sobre), passos, pagina(g.botao, g.site, ""));
     const enviar = feito("button", "", g.campo ? "[[Enviar]]" : "[[Pedir código]]");

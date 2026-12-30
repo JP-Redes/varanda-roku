@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["back", "glow", "title", "detail", "badge", "mark", "section", "body"]
+    for each id in ["back", "glow", "title", "detail", "badge", "mark", "section", "body", "icon", "iconBack", "letter"]
         m[id] = m.top.findNode(id)
     end for
     m.title.font = sharedFont("strong", 36)
@@ -7,6 +7,8 @@ sub init()
     m.badge.font = sharedFont("strong", 27)
     m.mark.font = sharedFont("strong", 36)
     m.section.font = sharedFont("strong", 27)
+    m.letter.font = sharedFont("strong", 36)
+    m.icon.observeField("loadStatus", "showIcon")
 end sub
 
 sub onContent()
@@ -53,6 +55,26 @@ sub onSize()
     m.badge.height = 0
     left = 36
     if m.marked = true then left = 180
+    ' O ícone do serviço ou o logo do addon. O fundo escuro mantém visível um logo claro no cartão em foco.
+    m.pictured = item.hasField("icon")
+    if m.pictured then
+        size = 51
+        if h > 120 then size = 72
+        for each node in [m.icon, m.iconBack, m.letter]
+            node.width = size
+            node.height = size
+            node.translation = [27, Int((h - size) / 2)]
+        end for
+        m.icon.loadWidth = size
+        m.icon.loadHeight = size
+        if m.icons <> item.icon then
+            m.icons = item.icon
+            m.nextIcons = item.icon.Split(" ")
+            m.icon.uri = m.nextIcons.Shift()
+        end if
+        left = 27 + size + 24
+    end if
+    showIcon()
     m.mark.height = h
     m.mark.vertAlign = "center"
     m.title.width = w - badgeWidth - 42 - left
@@ -78,6 +100,25 @@ sub onSize()
         m.detail.height = h - top - 60
         m.badge.translation = [w - badgeWidth - 36, top + 6]
     end if
+end sub
+
+' O logo pode ter um segundo endereço. Sem nenhum que abra, a inicial do nome em uma cor própria.
+sub showIcon()
+    item = m.top.itemContent
+    m.icon.visible = m.pictured = true
+    m.iconBack.visible = m.icon.visible
+    m.letter.visible = false
+    if item = invalid or not m.icon.visible then return
+    m.iconBack.blendColor = "0x15171CFF"
+    if m.icon.uri <> "" and m.icon.loadStatus <> "failed" then return
+    if m.nextIcons.count() > 0 then
+        m.icon.uri = m.nextIcons.Shift()
+        return
+    end if
+    m.icon.visible = false
+    m.letter.visible = true
+    m.letter.text = UCase(Left(item.title, 1))
+    m.iconBack.blendColor = letterColor(item.title)
 end sub
 
 sub onFocus()

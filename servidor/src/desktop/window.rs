@@ -142,6 +142,8 @@ struct App {
     /// Endereço da imagem do vídeo, e ela quando chega.
     art: String,
     picture: Option<Picture>,
+    /// Os ícones dos serviços, na ordem de `GUIDES`.
+    icons: Vec<Option<Picture>>,
     speeds: VecDeque<u64>,
     measured: Instant,
     /// Quanto o logo está aceso, de 0 (desligado) a 1.
@@ -249,6 +251,7 @@ pub fn run(launch: Launch) {
             notice: String::new(),
             art: String::new(),
             picture: None,
+            icons: Vec::new(),
             speeds: VecDeque::new(),
             measured: Instant::now(),
             open: 0.0,
@@ -1639,7 +1642,13 @@ impl App {
             }
             self.ring(c, row, 12.0, &action);
             self.hits.push((row, action));
-            c.line(txt(guide.name), Rect::new(x + 18.0, y, w * 0.6, 62.0), 16.5, Face::Strong, WHITE, Align::Left);
+            if self.icons.is_empty() {
+                self.icons = GUIDES.iter().map(|g| services::icon(g.id).and_then(Picture::read)).collect();
+            }
+            if let Some(Some(icon)) = self.icons.get_mut(at) {
+                c.picture(icon, Rect::new(x + 14.0, y + 13.0, 36.0, 36.0), 8.0);
+            }
+            c.line(txt(guide.name), Rect::new(x + 64.0, y, w * 0.6, 62.0), 16.5, Face::Strong, WHITE, Align::Left);
             let state = if on { txt("Conectado") } else { txt(guide.price) };
             let width = c.width(state, 13.5, Face::Text);
             c.line(state, Rect::new(x + w - 18.0 - width, y, width + 1.0, 62.0), 13.5, Face::Text, if on { AMBER } else { SOFT }, Align::Left);

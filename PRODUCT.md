@@ -44,7 +44,7 @@ A experiência Nuvio na Roku: addons do Stremio, perfis e progresso sincronizado
 - Emojis são removidos dos textos, porque a Roku não tem fonte para eles.
 
 **Regras do código:**
-- O app declara interface em `fhd`. A única TV testada (AOC 43S5195, Roku OS 16) desenha a interface em 720p.
+- O app declara interface em `fhd`. A TV dos testes de cada versão (AOC 43S5195, Roku OS 16) desenha a interface em 720p. O app também funcionou na AOC 40S5045 e na Philco P58CRA, segundo a comunidade.
 - Tamanhos de letra seguem uma escala fechada: 27, 30, 36, 54, 75 e 96. `tests/run.js` recusa outros.
 - Texto de tela passa por `txt("…")`, com o português como chave. Os testes falham se faltar inglês ou espanhol.
 - Telas e player só podem ser conferidos em uma TV.

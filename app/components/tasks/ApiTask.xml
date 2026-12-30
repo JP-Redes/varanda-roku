@@ -25,6 +25,7 @@
     <script type="text/brightscript" uri="saved.brs" />
     <script type="text/brightscript" uri="jellyfin.brs" />
     <script type="text/brightscript" uri="iptv.brs" />
+    <script type="text/brightscript" uri="tvaddons.brs" />
     <script type="text/brightscript" uri="epg.brs" />
     <script type="text/brightscript" uri="collections.brs" />
     <script type="text/brightscript" uri="history.brs" />

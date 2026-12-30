@@ -23,7 +23,7 @@
 - **Pular abertura** depende dos tempos do IntroDB, em títulos com código do IMDb, ou do AniSkip, em animes.
 - Plugins do NuvioTV não foram portados.
 - O Trakt e o Simkl recebem o que você termina de ver, mas não trazem o seu histórico para a TV.
-- As listas de TV ao vivo têm limite de 5 endereços e 5000 canais por lista.
+- As listas de TV ao vivo têm limite de 5 endereços e 5000 canais por lista ou addon.
 - Serviços pagos, Trakt, Simkl e provedores Xtream foram testados com respostas simuladas. Se algo falhar com a sua conta, conte em uma [issue](https://github.com/JP-Redes/varanda-roku/issues).
 - Emojis são removidos dos textos, porque a Roku não tem fonte para eles.
 - Os registros e relatórios do Varanda Servidor só existem em português.
@@ -32,4 +32,10 @@
 
 ## Testado em
 
-Só em uma TV: AOC Roku TV (43S5195), Roku OS 16, interface em 720p. Se você testar em outro modelo, conte em uma [issue](https://github.com/JP-Redes/varanda-roku/issues).
+| TV | Roku OS | Quem testou |
+| --- | --- | --- |
+| AOC 43S5195 | 16 | JP-Redes |
+| AOC 40S5045 | não informado | ene |
+| Philco P58CRA | 16.0 | BossxBruto |
+
+As medições e os testes de cada versão são feitos só na AOC 43S5195, com interface em 720p. Se você testar em outro modelo, conte em uma [issue](https://github.com/JP-Redes/varanda-roku/issues).

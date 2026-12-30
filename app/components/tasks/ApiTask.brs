@@ -78,7 +78,7 @@ sub dispatch()
     else if action = "jellyfinReport" then
         reportJellyfin(params)
     else if action = "channels" then
-        m.top.result = loadChannels(params.fresh = true)
+        m.top.result = loadChannels(params.fresh = true, params.lists <> true)
     else if action = "guide" then
         m.top.result = channelGuide(params.channels)
     else if action = "guideLoad" then
@@ -137,7 +137,7 @@ function loadManifests(includeFailed = false as boolean) as object
     for each url in urls
         if cache[url] = invalid then
             saved = invalid
-            if not includeFailed then saved = cacheRead("manifest2|" + url)
+            if not includeFailed then saved = cacheRead("manifest4|" + url)
             if saved <> invalid then
                 cache[url] = saved.value
                 fromDisk = true
@@ -168,7 +168,7 @@ sub storeManifest(cache as object, job as object, json as dynamic)
     manifest = slimManifest(job.base, json)
     if manifest = invalid then return
     cache[job.base] = manifest
-    cacheWrite("manifest2|" + job.base, manifest, 604800)
+    cacheWrite("manifest4|" + job.base, manifest, 604800)
 end sub
 
 function installAddon(raw as string) as object
@@ -272,7 +272,7 @@ sub runRows(query as string, fresh = false as boolean, section = "" as string)
     if stale.count() > 0 then getAll(stale, 12000, refreshRow, ctx)
     renew = []
     for each manifest in manifests
-        saved = cacheRead("manifest2|" + manifest.url)
+        saved = cacheRead("manifest4|" + manifest.url)
         if manifest.url <> jellyfinBase() and (saved = invalid or cacheAge(saved) > 43200) then renew.push({ url: addonUrl(manifest.url, "manifest"), base: manifest.url })
     end for
     if renew.count() > 0 then getAll(renew, 12000, storeManifest, {})
@@ -516,7 +516,6 @@ sub runStreams(params as object)
             jobs.push({ url: resourceUrl(manifest.url, "stream", params.type, params.id), name: manifest.name, base: manifest.url })
         end if
     end for
-    device = CreateObject("roDeviceInfo")
     ' off: nenhum configurado; down: configurado, mas não respondeu.
     server = torrentServer()
     torrents = "off"
@@ -526,15 +525,21 @@ sub runStreams(params as object)
     end if
     if jellyfin <> invalid then jobs.unshift(jellyfin)
     total = jobs.count()
-    ctx = {
-        jobs: jobs, top: m.top, torrents: torrents, debrid: debridAccount()
+    ctx = deviceLimits()
+    ctx.append({ jobs: jobs, top: m.top, torrents: torrents, debrid: debridAccount() })
+    getAll(jobs, 25000, collectStreams, ctx)
+    m.top.result = { addons: total, silent: silentAddons(manifests) }
+end sub
+
+' O que esta TV decodifica, para avisar das fontes que ela pode não tocar.
+function deviceLimits() as object
+    device = CreateObject("roDeviceInfo")
+    return {
         hevc: device.CanDecodeVideo({ Codec: "hevc" }).result = true
         av1: device.CanDecodeVideo({ Codec: "av1" }).result = true
         dts: device.CanDecodeAudio({ Codec: "dts" }).result = true
     }
-    getAll(jobs, 25000, collectStreams, ctx)
-    m.top.result = { addons: total, silent: silentAddons(manifests) }
-end sub
+end function
 
 sub collectStreams(ctx as object, job as object, json as dynamic)
     if job.jellyfin <> invalid then
@@ -658,6 +663,7 @@ function preparePlayback(params as object) as object
         opened.subtitles = pickSubtitles(opened.subtitles)
         return opened
     end if
+    if stream.channel <> invalid then return openTvChannel(stream.channel, toInt(params.skip))
     if stream.saved <> invalid then
         opened = openSaved(stream.saved)
         if opened.problem <> invalid then return opened
@@ -710,12 +716,13 @@ function startProbe(stream as object) as dynamic
     return { transfer: transfer, port: port }
 end function
 
-function finishProbe(probe as object, timeoutMs as integer) as string
+' other: a resposta quando o servidor não diz o formato.
+function finishProbe(probe as object, timeoutMs as integer, other = "mp4" as string) as string
     if timeoutMs < 1 then timeoutMs = 1
     event = wait(timeoutMs, probe.port)
     if type(event) <> "roUrlEvent" then
         probe.transfer.AsyncCancel()
-        return "mp4"
+        return other
     end if
     headers = event.GetResponseHeaders()
     kind = LCase(toText(headers["content-type"]))
@@ -723,7 +730,8 @@ function finishProbe(probe as object, timeoutMs as integer) as string
     if Instr(1, kind, "mpegurl") > 0 then return "hls"
     if Instr(1, kind, "dash+xml") > 0 then return "dash"
     if Instr(1, kind, "matroska") > 0 or Instr(1, kind, "webm") > 0 or Instr(1, disposition, ".mkv") > 0 then return "mkv"
-    return "mp4"
+    if Instr(1, kind, "video/mp4") > 0 then return "mp4"
+    return other
 end function
 
 ' stream invalid = legendas gerais do título. Devolve [{url, lang, source}].

@@ -128,3 +128,13 @@ sub swell(level as float, growth as integer)
     m.popRing.keyValue = [m.ring.opacity, level]
     m.pop.control = "start"
 end sub
+
+' Fundo da inicial de quem não tem logo: o mesmo nome tem sempre a mesma cor.
+function letterColor(name as string) as string
+    colors = ["0x8E3B46FF", "0x2F6F73FF", "0x5B4B9AFF", "0x3F6B3CFF", "0x9A5B22FF", "0x2F5C9AFF"]
+    total = 0
+    for i = 1 to Len(name)
+        total = total + Asc(Mid(name, i, 1)) * i
+    end for
+    return colors[total mod colors.count()]
+end function

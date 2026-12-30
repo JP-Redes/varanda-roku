@@ -8,9 +8,10 @@ function channelsKey(url as string) as string
     return "iptv2|" + url
 end function
 
-' { list: [{ name, logo, group, url, agent, referer, guide }], failed, full }
-function loadChannels(fresh as boolean) as object
-    result = { list: [], failed: 0, full: false }
+' { list: [{ name, logo, group, url, agent, referer, guide }], failed, full, sources }
+' addons: junta os canais dos addons. sources: de onde eles vêm, { name, icon, count, failed }; channel.source é a posição nela.
+function loadChannels(fresh as boolean, addons = true as boolean) as object
+    result = { list: [], failed: 0, full: false, sources: [] }
     for each url in iptvLists()
         saved = cacheRead(channelsKey(url))
         entry = invalid
@@ -28,11 +29,14 @@ function loadChannels(fresh as boolean) as object
                 if saved <> invalid then entry = saved.value
             end if
         end if
+        list = []
         if entry <> invalid then
-            result.list.append(entry.list)
+            list = entry.list
             if entry.full = true then result.full = true
         end if
+        addSource(result, hostOf(url), "pkg:/images/sv_iptv.png", list, entry = invalid)
     end for
+    if addons then addTvAddons(result, fresh)
     print "[tv] canais="; result.list.count(); " listas sem resposta="; result.failed
     return result
 end function

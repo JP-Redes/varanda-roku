@@ -55,7 +55,7 @@ As telas usam dados de demonstração: filmes abertos da Blender Foundation e ca
 - **Login por QR code**: a senha nunca é digitada na TV.
 
 **Serviços opcionais** ([como conectar](https://github.com/JP-Redes/varanda-roku/wiki/Serviços))
-- **TV ao vivo** por lista M3U ou Xtream, com guia de programação, busca e favoritos.
+- **TV ao vivo** por lista M3U, Xtream ou addons com canais, com guia de programação, busca e favoritos.
 - **Jellyfin**, junto com os addons.
 - **Real-Debrid, TorBox e Premiumize**: abrem torrents e mostram os vídeos já salvos na sua conta.
 - **Trakt e Simkl**, para o histórico, e **notas do MDBList**.
@@ -98,6 +98,18 @@ No Windows e no celular, com TVs de exemplo.
 | Cima e baixo, na TV ao vivo | Troca de canal |
 | Voltar | Esconde os controles; de novo, sai |
 
+## TVs compatíveis
+
+O Varanda já funcionou nestas TVs:
+
+| TV | Roku OS | Quem testou |
+| --- | --- | --- |
+| AOC 43S5195 | 16 | JP-Redes |
+| AOC 40S5045 | não informado | ene |
+| Philco P58CRA | 16.0 | BossxBruto |
+
+Funcionou em outro modelo? Conte em uma [issue](https://github.com/JP-Redes/varanda-roku/issues).
+
 ## Limitações
 
 - **Torrents precisam de ajuda.** A Roku não baixa torrents sozinha: use o Varanda Servidor ou um serviço pago (Real-Debrid, TorBox ou Premiumize).
@@ -110,7 +122,7 @@ No Windows e no celular, com TVs de exemplo.
 - **Assistir junto** recebe pausas e saltos dos outros com até 3 segundos de atraso.
 - **Trakt, Simkl, MDBList e TMDB** pedem uma chave gratuita que você cria na sua conta.
 - **Plugins** do NuvioTV não foram portados.
-- **Testado em um só modelo**: AOC 43S5195, Roku OS 16.
+- **Testado em poucos modelos**: veja [TVs compatíveis](#tvs-compatíveis).
 
 A lista completa, com os motivos, está em [Limitações](https://github.com/JP-Redes/varanda-roku/wiki/Limitações).
 
@@ -132,7 +144,9 @@ A estrutura e as regras do código estão em [Arquitetura](https://github.com/JP
 - [NuvioTV](https://github.com/NuvioMedia/NuvioTV), da NuvioMedia: referência de funcionamento e serviço de conta.
 - [TMDB](https://www.themoviedb.org): textos em português. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
 - [IntroDB](https://introdb.app): tempos de abertura, resumo e créditos, marcados pela comunidade.
-- **ene**, da comunidade no Discord: sugeriu o avanço que acelera ao segurar o botão e cresce a cada toque.
+- **ene**, da comunidade no Discord: sugeriu o avanço que acelera ao segurar o botão e cresce a cada toque. Também testou o app na AOC 40S5045.
+- **BossxBruto**, da comunidade no Discord: sugeriu os canais dos addons na TV ao vivo. Também testou o app na Philco P58CRA.
+- Ícones dos serviços: [Simple Icons](https://simpleicons.org) (CC0), [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) (Apache 2.0) e o site do TorBox. As marcas são de seus donos e só identificam cada serviço.
 - [AniSkip](https://aniskip.com): tempos de abertura dos animes, marcados pela comunidade.
 - [Figtree](https://github.com/erikdkennedy/figtree), de Erik Kennedy: fonte dos textos, sob a licença OFL.
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts): fonte do nome e dos títulos do Varanda Servidor, sob a licença OFL.

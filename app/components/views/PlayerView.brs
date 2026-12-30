@@ -59,7 +59,7 @@ sub onShow(unused = invalid as dynamic)
         end if
         if m.live then
             channel = params.channels[params.at]
-            m.guideTask = startTask("guide", { channels: [{ url: channel.url, name: channel.name, guide: toText(channel.guide) }] }, "onGuide")
+            m.guideTask = startTask("guide", { channels: [guideChannel(channel)] }, "onGuide")
         end if
         ' Canais e arquivos só desta pessoa não vão para uma sala.
         m.shareable = not m.live and params.saved = invalid and canShareTitle(params.meta)
@@ -71,7 +71,8 @@ sub onShow(unused = invalid as dynamic)
         if progress <> invalid and progress.video.id = params.video.id and toInt(progress.duration) > 0 then resume = progress.position / progress.duration
         about = { title: joinText([params.meta.name, episodeCode(params.video)], "  "), art: toText(params.meta.background) }
         if about.art = "" and Left(params.meta.id, 2) = "tt" then about.art = "https://images.metahub.space/background/medium/" + params.meta.id + "/img"
-        m.task = startTask("prepare", { about: about, type: params.meta.type, id: params.video.id, stream: params.stream, subtitles: params.subtitles, resume: resume, video: { season: toInt(params.video.season), episode: toInt(params.video.episode) } }, "onPrepared")
+        m.request = { about: about, type: params.meta.type, id: params.video.id, stream: params.stream, subtitles: params.subtitles, resume: resume, video: { season: toInt(params.video.season), episode: toInt(params.video.episode) } }
+        m.task = startTask("prepare", m.request, "onPrepared")
         if params.saved <> invalid then
             m.loader.status = txt("Abrindo no ") + params.stream.name
             m.slow.duration = 40
@@ -135,6 +136,8 @@ sub onPrepared(event as object)
         giveUp(result.problem, result.waiting = true)
         return
     end if
+    m.more = result.more = true
+    m.switching = false
     params = m.top.params
     content = CreateObject("roSGNode", "ContentNode")
     content.url = result.url
@@ -171,7 +174,8 @@ end sub
 sub onState()
     state = m.video.state
     print "[player] estado="; state; " posicao="; m.video.position
-    if m.leaving then return
+    ' Depois de um erro, a Roku ainda avisa que a fonte antiga terminou.
+    if m.leaving or m.switching = true then return
     if state = "playing" then
         m.slow.control = "stop"
         setWaiting(false)
@@ -212,11 +216,26 @@ end sub
 ' waiting: a fonte ainda vai ficar pronta; não vale abrir outra no lugar dela sem perguntar.
 sub giveUp(reason as string, waiting = false as boolean)
     print "[player] desistiu: "; reason
+    if m.more = true then
+        tryNextSource()
+        return
+    end if
     persist()
     m.leaving = true
     m.slow.control = "stop"
     m.global.sourceFailed = { reason: reason, stream: m.top.params.stream, waiting: waiting }
     m.top.nav = { pop: 1 }
+end sub
+
+' O addon mandou mais de uma fonte para o canal: tenta a próxima sem sair daqui.
+sub tryNextSource()
+    m.more = false
+    m.switching = true
+    m.slow.control = "stop"
+    m.video.control = "stop"
+    if m.started then setWaiting(true) else m.loader.status = txt("Tentando outra fonte do canal")
+    m.request.skip = toInt(m.request.skip) + 1
+    m.task = startTask("prepare", m.request, "onPrepared")
 end sub
 
 sub onPosition()

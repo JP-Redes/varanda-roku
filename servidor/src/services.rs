@@ -165,6 +165,14 @@ pub const GUIDES: [Guide; 12] = [
     },
 ];
 
+/// O ícone de um serviço, em PNG: os mesmos da TV.
+pub fn icon(id: &str) -> Option<&'static [u8]> {
+    macro_rules! icons {
+        ($($name:literal),*) => { match id { $($name => Some(include_bytes!(concat!("../../app/images/sv_", $name, ".png"))),)* _ => None } };
+    }
+    icons!("addon", "jellyfin", "iptv", "guide", "realdebrid", "torbox", "premiumize", "tmdb", "collections", "mdblist", "trakt", "simkl")
+}
+
 /// Quantas TVs cabem na lista.
 const MAX_TVS: usize = 16;
 
@@ -470,6 +478,14 @@ fn same_server(link: &str, typed: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_guide_has_an_icon() {
+        for guide in &GUIDES {
+            assert!(icon(guide.id).is_some_and(|png| png.starts_with(b"\x89PNG")), "{}", guide.id);
+        }
+        assert!(icon("../lista").is_none());
+    }
     use std::net::{Ipv4Addr, TcpListener};
 
     #[test]

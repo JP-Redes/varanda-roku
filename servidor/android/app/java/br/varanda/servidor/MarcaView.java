@@ -19,13 +19,16 @@ final class MarcaView extends View {
     private final Paint luz = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final ArgbEvaluator cores = new ArgbEvaluator();
     private final Path forma = new Path();
+    private final float altura;
     private float brilho;
     private float volta;
     private ObjectAnimator animacao;
     private ObjectAnimator espera;
 
-    MarcaView(Context contexto, boolean acesa) {
+    /** altura: a do logo parado, em pixels. A área precisa ser maior que ele para a luz quicar sem ser cortada. */
+    MarcaView(Context contexto, boolean acesa, float altura) {
         super(contexto);
+        this.altura = altura;
         brilho = acesa ? 1 : 0;
         traco.setStyle(Paint.Style.STROKE);
         traco.setStrokeWidth(17);
@@ -99,7 +102,9 @@ final class MarcaView extends View {
     @Override
     protected void onDraw(Canvas tela) {
         // O desenho original tem 100 unidades; o que se vê vai de 8 a 92 na largura e de 16,5 a 90 na altura.
-        float unidade = Math.min(getWidth() / 84f, getHeight() / 73.5f);
+        float unidade = Math.min(getWidth() / 84f, altura / 73.5f);
+        // No alto do pulo a luz chega a 64,25 unidades do centro.
+        if (espera != null || volta > 0) unidade = Math.min(unidade, getHeight() / 2f / 66);
         tela.save();
         tela.translate(getWidth() / 2f, getHeight() / 2f);
         tela.scale(unidade, unidade);

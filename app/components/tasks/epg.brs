@@ -1,4 +1,4 @@
-' Guia de programação: pelo painel Xtream, canal a canal, ou por um arquivo XMLTV, lido aos pedaços.
+' Guia de programação: pelo painel Xtream ou pelo addon, canal a canal, ou por um arquivo XMLTV, lido aos pedaços.
 ' Um programa é { title, start, stop, about }, com as horas em segundos.
 
 ' Programas dos canais pedidos: { programs: { endereço do canal: [programas] } }.
@@ -13,6 +13,12 @@ function channelGuide(channels as object) as object
         end if
     end for
     if jobs.count() > 0 then getAll(jobs, 8000, collectShort, ctx)
+    jobs = []
+    for each channel in channels
+        address = tvGuideUrl(channel)
+        if address <> "" then jobs.push({ url: address, key: channel.url })
+    end for
+    if jobs.count() > 0 then getAll(jobs, 8000, collectTvGuide, ctx)
     shards = {}
     sources = invalid
     for each channel in channels

@@ -1,4 +1,4 @@
-' Canais das listas M3U, por grupo.
+' Canais das listas M3U e dos addons, por grupo.
 sub init()
     for each id in ["name", "now", "groups", "grid", "tip", "wait", "help", "settle", "peek"]
         m[id] = m.top.findNode(id)
@@ -20,11 +20,16 @@ sub init()
     m.shown = []
     m.group = ""
     m.inGrid = false
+    m.failed = 0
+    m.every = []
+    m.sources = []
+    m.source = -1
+    m.picking = false
     m.lists = ""
 end sub
 
 sub onShow(unused = invalid as dynamic)
-    lists = FormatJson(iptvLists())
+    lists = FormatJson([iptvLists(), loadAddons()])
     if lists <> m.lists then
         m.lists = lists
         load(false)
@@ -56,6 +61,7 @@ end sub
 sub load(fresh as boolean)
     m.help.visible = false
     m.inGrid = false
+    m.picking = false
     m.group = ""
     m.name.text = ""
     m.tip.visible = false
@@ -65,12 +71,6 @@ sub load(fresh as boolean)
     m.settle.control = "stop"
     m.groups.content = listRoot()
     m.grid.content = listRoot()
-    if iptvLists().count() = 0 then
-        m.channels = []
-        offerHelp(txt("Entre com o seu provedor, ou adicione uma lista M3U, para ver canais aqui."), txt("Adicionar TV ao vivo"))
-        m.help.setFocus(true)
-        return
-    end if
     showWait(true)
     m.groups.setFocus(true)
     m.task = startTask("channels", { fresh: fresh }, "onChannels")
@@ -85,13 +85,22 @@ end sub
 sub onChannels(event as object)
     showWait(false)
     result = event.getData()
-    m.channels = result.list
+    m.every = result.list
+    m.sources = result.sources
+    ' A fonte escolhida da última vez, se ainda existir.
+    m.source = -1
+    for i = 0 to m.sources.count() - 1
+        if m.sources[i].count > 0 and m.sources[i].name = toText(storeRead("liveSource", "")) then m.source = i
+    end for
+    m.channels = channelsOf(m.source)
     m.failed = result.failed
     ' O guia chega por trás: a tela não espera por ele.
     m.guideTask = startTask("guideLoad", { fresh: m.freshGuide = true }, "onGuide")
     m.freshGuide = false
     if m.channels.count() = 0 then
-        if m.failed > 0 then
+        if m.sources.count() = 0 then
+            offerHelp(txt("Entre com o seu provedor, adicione uma lista M3U ou instale um addon com canais."), txt("Adicionar TV ao vivo"))
+        else if m.failed > 0 then
             offerHelp(txt("A lista de canais não respondeu. Confira o endereço e a internet da TV."), txt("Tentar de novo"), "erro")
         else
             offerHelp(txt("A lista abriu, mas não tem canais ao vivo."), txt("Gerenciar listas"))
@@ -116,7 +125,7 @@ sub askNow()
     if not m.inGrid or at < 0 or at >= m.shown.count() then return
     list = []
     for i = at to at + 3
-        if i < m.shown.count() and m.programs[m.shown[i].url] = invalid then list.push({ url: m.shown[i].url, name: m.shown[i].name, guide: toText(m.shown[i].guide) })
+        if i < m.shown.count() and m.programs[m.shown[i].url] = invalid then list.push(guideChannel(m.shown[i]))
     end for
     if list.count() > 0 then m.nowTask = startTask("guide", { channels: list }, "onNow")
 end sub
@@ -139,6 +148,54 @@ sub showNow()
     m.now.text = text
 end sub
 
+' ---- De onde vêm os canais ----
+
+' at: a posição em m.sources, ou -1 para todas.
+function channelsOf(at as integer) as object
+    if at < 0 then return m.every
+    found = []
+    for each channel in m.every
+        if channel.source = at then found.push(channel)
+    end for
+    return found
+end function
+
+' A coluna dos grupos vira a lista de fontes; os canais da que está em foco aparecem ao lado.
+sub pickSource()
+    m.picking = true
+    root = listRoot()
+    group = listSection(root, txt("Fonte dos canais"))
+    group.appendChild(listNode(txt("Todas as fontes"), "", { icon: "pkg:/images/sv_iptv.png", badge: m.every.count().toStr(), data: { kind: "pick", name: "", at: -1 } }))
+    for i = 0 to m.sources.count() - 1
+        source = m.sources[i]
+        badge = source.count.toStr()
+        if source.failed then badge = txt("Sem resposta")
+        group.appendChild(listNode(source.name, "", { icon: source.icon, badge: badge, dim: source.count = 0, data: { kind: "pick", name: source.name, at: i } }))
+    end for
+    fillGroups(m.groups, root)
+    m.groups.jumpToItem = m.source + 1
+    m.group = ""
+    onGroupFocused()
+end sub
+
+sub chooseSource(at as integer)
+    if at >= 0 and m.sources[at].count = 0 then
+        tell(m.name, txt("Esta fonte não trouxe canais agora."))
+        return
+    end if
+    m.source = at
+    if at < 0 then storeDelete("liveSource") else storeWrite("liveSource", m.sources[at].name)
+    m.channels = channelsOf(at)
+    leavePicking()
+end sub
+
+sub leavePicking()
+    m.picking = false
+    m.settle.control = "stop"
+    m.name.text = ""
+    buildGroups()
+end sub
+
 sub buildGroups()
     totals = {}
     ' "Filmes" e "FILMES" são grupos diferentes na lista.
@@ -156,6 +213,15 @@ sub buildGroups()
     favorites = favoriteChannels().count()
     ' As ações ficam no topo, longe dos grupos: uma lista pode ter dezenas deles.
     tools = listSection(root, txt("Opções"))
+    if m.sources.count() > 1 then
+        name = txt("Todas as fontes")
+        icon = "pkg:/images/sv_iptv.png"
+        if m.source >= 0 then
+            name = m.sources[m.source].name
+            icon = m.sources[m.source].icon
+        end if
+        tools.appendChild(listNode(name, "", { icon: icon, data: { kind: "source", name: "" } }))
+    end if
     tools.appendChild(listNode(txt("Guia de programação"), "", { data: { kind: "guide", name: "" } }))
     tools.appendChild(listNode(txt("Buscar canal"), "", { data: { kind: "search", name: "" } }))
     tools.appendChild(listNode(txt("Atualizar canais"), "", { data: { kind: "refresh", name: "" } }))
@@ -195,7 +261,7 @@ end function
 sub onGroupFocused()
     item = itemAtIndex(m.groups, m.groups.itemFocused)
     if item = invalid then return
-    if item.data.kind = "guide" or item.data.kind = "search" or item.data.kind = "refresh" or item.data.kind = "manage" then return
+    if item.data.kind = "source" or item.data.kind = "guide" or item.data.kind = "search" or item.data.kind = "refresh" or item.data.kind = "manage" then return
     if item.data.kind + item.data.name = m.group then return
     m.pending = item.data
     m.settle.control = "stop"
@@ -208,6 +274,8 @@ sub showGroup()
     m.group = data.kind + data.name
     if data.kind = "favorites" then
         found = favoriteChannels()
+    else if data.kind = "pick" then
+        found = channelsOf(data.at)
     else if data.kind = "all" then
         found = m.channels
     else
@@ -248,6 +316,10 @@ sub onGroupSelected()
         load(true)
     else if data.kind = "manage" then
         manageLists()
+    else if data.kind = "source" then
+        pickSource()
+    else if data.kind = "pick" then
+        chooseSource(data.at)
     else if data.kind = "guide" then
         openGuide(0)
     else if data.kind = "search" then
@@ -335,6 +407,8 @@ sub showName(channel as object)
     for each key in asList(storeRead("iptvFavorites", []))
         if key = channelKey(channel) then text = text + txt("     Favorito")
     end for
+    ' Com tudo junto, diz de onde é cada canal.
+    if m.source < 0 and not m.picking and m.sources.count() > 1 then text = text + "     " + m.sources[channel.source].name
     m.name.font = face("strong", 36, text)
     m.name.text = text
 end sub
@@ -348,10 +422,10 @@ sub onChannel()
 end sub
 
 sub onHelp()
-    if iptvLists().count() = 0 then
-        go("ServicesView", { pick: "iptv" })
-    else if m.failed > 0 then
+    if m.failed > 0 then
         load(true)
+    else if iptvLists().count() = 0 then
+        go("ServicesView", { pick: "iptv" })
     else
         manageLists()
     end if
@@ -381,12 +455,16 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "right" then
         enterGrid()
         return true
+    else if key = "back" and m.picking then
+        leavePicking()
+        return true
     end if
     return menuKey(key)
 end function
 
 ' O grupo Favoritos nasce, some e muda de total sem redesenhar os outros.
 sub refreshFavorites()
+    if m.picking then return
     root = m.groups.content
     at = m.firstGroup
     first = root.getChild(at)

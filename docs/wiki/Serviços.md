@@ -18,6 +18,8 @@ A tela Serviços precisa ficar aberta na TV, e os aparelhos precisam estar na me
 
 Cole o endereço de uma lista M3U. Se o seu provedor usa Xtream, escreva o servidor, o usuário e a senha, separados por espaço. Cabem até 5.
 
+Os canais dos seus addons também aparecem em **TV ao vivo**, sem configurar nada. Veja [Addons](Addons#canais-ao-vivo).
+
 O guia de programação vem do provedor ou da lista. Se faltar, informe um endereço XMLTV em **Endereço do guia**. Arquivos `.gz` não abrem na Roku.
 
 O Varanda não oferece canais. Use listas que você tem o direito de ver.

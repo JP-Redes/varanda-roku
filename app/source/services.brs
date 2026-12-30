@@ -180,6 +180,40 @@ function addIptv(raw as string) as string
     return "ok"
 end function
 
+' O que o guia precisa saber de um canal.
+function guideChannel(channel as object) as object
+    return { url: channel.url, name: channel.name, guide: toText(channel.guide), addon: channel.addon }
+end function
+
+' O endereço de uma lista pode trazer usuário e senha: o nome mostra só o servidor.
+function listName(url as string) as string
+    if xtreamOf(url) <> invalid then return txt("Provedor ") + hostOf(url)
+    return txt("Lista de ") + hostOf(url)
+end function
+
+' Junta uma fonte de canais às outras. Duas com o mesmo nome ganham um número.
+sub addSource(result as object, name as string, icon as string, list as object, failed as boolean)
+    title = name
+    copy = 1
+    again = true
+    while again
+        again = false
+        for each source in result.sources
+            if source.name = title then again = true
+        end for
+        if again then
+            copy = copy + 1
+            title = name + " " + copy.toStr()
+        end if
+    end while
+    at = result.sources.count()
+    for each channel in list
+        channel.source = at
+    end for
+    result.sources.push({ name: title, icon: icon, count: list.count(), failed: failed })
+    result.list.append(list)
+end sub
+
 function channelKey(channel as object) as string
     return channel.name + "|" + channel.group
 end function
@@ -246,6 +280,11 @@ function liveParams(channels as object, at as integer) as object
         url: url, torrent: invalid, name: channel.name, detail: "", filename: "", headers: safeHeaders(headers), addon: txt("TV ao vivo"), warning: "", quality: ""
         service: "", ready: false, bingeGroup: "", videoHash: "", videoSize: "", subtitles: [], format: format
     }
+    ' O addon diz o endereço do vídeo na hora de abrir.
+    if isMap(channel.addon) then
+        stream.url = ""
+        stream.channel = channel.addon
+    end if
     meta = { id: "live:" + channelKey(channel), type: "tv", name: channel.name, poster: "", logo: channel.logo, background: "", description: "" }
     return { live: true, meta: meta, video: { id: meta.id, season: 0, episode: 0, title: groupLabel(channel.group) }, queue: [], channels: channels, at: at, stream: stream, subtitles: [] }
 end function

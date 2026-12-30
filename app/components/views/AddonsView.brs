@@ -54,7 +54,7 @@ end sub
 
 sub build(manifests as object)
     root = listRoot()
-    root.appendChild(listNode(txt("Digitar URL"), txt("Escreva o endereço do manifesto com o controle ou com o app da Roku no celular."), { data: { action: "type" } }))
+    root.appendChild(listNode(txt("Digitar URL"), txt("Escreva o endereço do manifesto com o controle ou com o app da Roku no celular."), { icon: "pkg:/images/sv_addon.png", data: { action: "type" } }))
     for each manifest in manifests
         badge = ""
         if manifest.failed = true then badge = txt("Sem resposta")
@@ -62,7 +62,7 @@ sub build(manifests as object)
         ' A URL pode conter chaves pessoais do addon: mostra só o servidor.
         host = manifest.url.Split("/")
         if host.count() > 2 then detail = host[2] + txt("     OK remove") + Chr(10) + detail
-        root.appendChild(listNode(manifest.name, detail, { badge: badge, data: { action: "remove", url: manifest.url, name: manifest.name } }))
+        root.appendChild(listNode(manifest.name, detail, { badge: badge, icon: toText(manifest.logo), data: { action: "remove", url: manifest.url, name: manifest.name } }))
     end for
     focused = m.list.itemFocused
     m.list.content = root
