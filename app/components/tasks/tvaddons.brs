@@ -93,7 +93,7 @@ end function
 sub addTvAddons(result as object, fresh as boolean)
     for each manifest in loadManifests()
         jobs = []
-        if manifest.url <> jellyfinBase() then jobs = tvJobs(manifest)
+        if not isPersonal(manifest.url) then jobs = tvJobs(manifest)
         if jobs.count() > 0 then
             key = "canais1|" + manifest.url
             saved = cacheRead(key)
@@ -200,7 +200,7 @@ function openTvChannel(channel as object, skip as integer) as object
     ctx.append({ streams: [], answered: false })
     jobs = []
     for each manifest in loadManifests()
-        if manifest.url <> jellyfinBase() and addonSupports(manifest, "stream", channel.type, channel.id) then
+        if not isPersonal(manifest.url) and addonSupports(manifest, "stream", channel.type, channel.id) then
             job = { url: resourceUrl(manifest.url, "stream", channel.type, channel.id), name: manifest.name, base: manifest.url }
             if manifest.url = channel.base then jobs.unshift(job) else jobs.push(job)
         end if

@@ -7,6 +7,8 @@
         <field id="lead" type="string" value="Cole o endereço do addon e confirme na TV." />
         <field id="label" type="string" value="Endereço do addon" />
         <field id="example" type="string" value="https://…/manifest.json" />
+        <!-- TV ao vivo: a página aceita também servidor, usuário e senha, cada um na sua caixa. -->
+        <field id="login" type="boolean" value="false" />
         <field id="address" type="string" />
         <field id="submitted" type="string" alwaysNotify="true" />
         <field id="desk" type="boolean" value="false" />

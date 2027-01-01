@@ -25,9 +25,27 @@ pub struct Guide {
     pub field: Option<(&'static str, &'static str)>,
 }
 
+/// Outro jeito de preencher a TV ao vivo: uma caixa para cada dado do provedor (Xtream). A TV recebe os três juntos.
+pub const LOGIN: [(&str, &str); 3] = [("Servidor", "http://servidor:8080"), ("Usuário", "o que o provedor deu"), ("Senha", "a que o provedor deu")];
+/// O nome de cada jeito: o campo único do guia e as caixas de `LOGIN`.
+pub const WAYS: [&str; 2] = ["Link da lista M3U", "Servidor, usuário e senha"];
+
+impl Guide {
+    /// Aceita também os dados de `LOGIN`?
+    pub fn has_login(&self) -> bool {
+        self.id == "iptv"
+    }
+}
+
+/// Junta as caixas no formato que a TV lê. `None` se alguma ficou vazia.
+pub fn join_login(parts: &[String]) -> Option<String> {
+    let parts: Vec<&str> = parts.iter().map(|part| part.trim()).collect();
+    (!parts.iter().any(|part| part.is_empty())).then(|| parts.join(" "))
+}
+
 pub const TV_STEP: &str = "Na TV, abra o Varanda, vá em Ajustes e depois Serviços. Ela aparece aqui sozinha.";
 
-pub const GUIDES: [Guide; 12] = [
+pub const GUIDES: [Guide; 14] = [
     Guide {
         id: "addon",
         group: "Vídeos e canais",
@@ -54,14 +72,34 @@ pub const GUIDES: [Guide; 12] = [
         field: Some(("Endereço do servidor", "192.168.0.10:8096")),
     },
     Guide {
+        id: "emby",
+        group: "Vídeos e canais",
+        name: "Emby",
+        price: "Grátis",
+        about: "Faz o mesmo que o Jellyfin, para quem já usa o Emby.",
+        steps: &["Deixe o servidor Emby ligado, na mesma rede da TV.", "Digite aqui o endereço dele e envie.", "Na TV, digite o seu usuário e a sua senha do Emby."],
+        site: ("Baixar o Emby", "https://emby.media/download.html"),
+        field: Some(("Endereço do servidor", "192.168.0.10:8096")),
+    },
+    Guide {
+        id: "plex",
+        group: "Vídeos e canais",
+        name: "Plex",
+        price: "Grátis",
+        about: "Faz o mesmo que o Jellyfin, para quem já usa o Plex.",
+        steps: &["Deixe o servidor Plex ligado.", "Peça o código aqui.", "Abra a página, entre na sua conta e digite o código."],
+        site: ("Baixar o Plex", "https://www.plex.tv/media-server-downloads/"),
+        field: None,
+    },
+    Guide {
         id: "iptv",
         group: "Vídeos e canais",
         name: "TV ao vivo",
         price: "Depende da lista",
         about: "Canais do seu provedor ou de uma lista M3U, com guia de programação, busca e favoritos.",
-        steps: &["Tem servidor, usuário e senha (Xtream)? Escreva os três aqui, separados por espaço.", "Tem uma lista M3U, ou quer usar uma pública? Cole o endereço dela.", "Envie. Cabem até 5."],
+        steps: &["Tem um link de lista M3U, ou quer usar uma pública? Escolha Link da lista M3U e cole o link.", "Recebeu servidor, usuário e senha (Xtream)? Escolha essa opção e preencha cada um na sua caixa.", "Envie. Cabem até 5."],
         site: ("Ver listas públicas", "https://github.com/iptv-org/iptv"),
-        field: Some(("Lista ou servidor, usuário e senha", "http://servidor:8080 usuario senha")),
+        field: Some(("Link da lista M3U", "https://…/lista.m3u")),
     },
     Guide {
         id: "guide",
@@ -69,7 +107,7 @@ pub const GUIDES: [Guide; 12] = [
         name: "Endereço do guia",
         price: "Grátis",
         about: "Só se os canais ficarem sem a programação. Normalmente ela vem com a lista.",
-        steps: &["Conecte antes a TV ao vivo.", "Consiga com o seu provedor o endereço do guia XMLTV. Arquivos .gz não abrem na Roku.", "Cole o endereço aqui e envie."],
+        steps: &["Conecte antes a TV ao vivo.", "Consiga com o seu provedor o endereço do guia XMLTV. Arquivos .xml.gz também servem.", "Cole o endereço aqui e envie."],
         site: ("Sobre o XMLTV", "https://wiki.xmltv.org"),
         field: Some(("Endereço do guia", "https://…/guia.xml")),
     },
@@ -141,12 +179,12 @@ pub const GUIDES: [Guide; 12] = [
         about: "Guarda o histórico do que você termina de ver e mostra sua lista no Início. Vale para o perfil que está aberto na TV.",
         steps: &[
             "Crie sua conta em trakt.tv e abra a página de criar aplicativo, no botão abaixo.",
-            "Dê um nome qualquer, escreva urn:ietf:wg:oauth:2.0:oob em Redirect uri e salve.",
-            "Cole aqui o Client ID e o Client Secret, nessa ordem, separados por espaço, e envie.",
+            "Dê um nome qualquer, salve e copie o Client ID.",
+            "Cole o Client ID aqui e envie.",
             "Vai aparecer um código. Abra a página, confira o código e aprove.",
         ],
-        site: ("Criar aplicativo", "https://trakt.tv/oauth/applications/new"),
-        field: Some(("Client ID e Client Secret", "os dois, com espaço")),
+        site: ("Criar aplicativo", "https://app.trakt.tv/settings/apps/api/new"),
+        field: Some(("Client ID", "letras e números")),
     },
     Guide {
         id: "simkl",
@@ -170,7 +208,7 @@ pub fn icon(id: &str) -> Option<&'static [u8]> {
     macro_rules! icons {
         ($($name:literal),*) => { match id { $($name => Some(include_bytes!(concat!("../../app/images/sv_", $name, ".png"))),)* _ => None } };
     }
-    icons!("addon", "jellyfin", "iptv", "guide", "realdebrid", "torbox", "premiumize", "tmdb", "collections", "mdblist", "trakt", "simkl")
+    icons!("addon", "jellyfin", "emby", "plex", "iptv", "guide", "realdebrid", "torbox", "premiumize", "tmdb", "collections", "mdblist", "trakt", "simkl")
 }
 
 /// Quantas TVs cabem na lista.
@@ -420,8 +458,14 @@ pub fn guides_json(lang: Lang) -> String {
         .iter()
         .map(|g| {
             let steps: Vec<String> = g.steps.iter().map(|s| json(s)).collect();
+            let login = if g.has_login() {
+                let boxes: Vec<String> = LOGIN.iter().map(|(label, example)| format!(r#"{{"rotulo":{},"exemplo":{}}}"#, json(label), json(example))).collect();
+                format!(r#"{{"nomes":[{},{}],"caixas":[{}]}}"#, json(WAYS[0]), json(WAYS[1]), boxes.join(","))
+            } else {
+                "null".into()
+            };
             let field = g.field.map_or_else(|| "null".into(), |(label, example)| format!(r#"{{"rotulo":{},"exemplo":{}}}"#, json(label), json(example)));
-            format!(r#"{{"id":"{}","grupo":{},"nome":{},"preco":{},"sobre":{},"passos":[{}],"botao":{},"site":{},"campo":{field}}}"#, g.id, json(g.group), json(g.name), json(g.price), json(g.about), steps.join(","), json(g.site.0), json(g.site.1))
+            format!(r#"{{"id":"{}","grupo":{},"nome":{},"preco":{},"sobre":{},"passos":[{}],"botao":{},"site":{},"campo":{field},"acesso":{login}}}"#, g.id, json(g.group), json(g.name), json(g.price), json(g.about), steps.join(","), json(g.site.0), json(g.site.1))
         })
         .collect();
     format!(r#"{{"passoTv":{},"guias":[{}]}}"#, json(TV_STEP), list.join(","))
@@ -451,9 +495,10 @@ fn safe_link(service: &str, link: String, jellyfin: &str) -> String {
     let plain = link.len() <= 500 && link.bytes().all(|b| b.is_ascii_alphanumeric() || b"/:._-?=&#%~+".contains(&b));
     let hosts: &[&str] = match service {
         "simkl" => &["simkl.com", "www.simkl.com"],
-        "trakt" => &["trakt.tv", "www.trakt.tv"],
+        "trakt" => &["trakt.tv", "www.trakt.tv", "auth.trakt.tv"],
         "realdebrid" => &["real-debrid.com"],
         "torbox" => &["torbox.app", "tor.box"],
+        "plex" => &["plex.tv"],
         "jellyfin" if plain && same_server(&link, jellyfin) => return link,
         _ => &[],
     };
@@ -489,6 +534,14 @@ mod tests {
     use std::net::{Ipv4Addr, TcpListener};
 
     #[test]
+    fn the_login_boxes_become_one_text() {
+        let boxes = |list: [&str; 3]| list.map(String::from);
+        assert_eq!(join_login(&boxes([" http://a:80 ", "ana", "12 "])).as_deref(), Some("http://a:80 ana 12"));
+        assert_eq!(join_login(&boxes(["http://a:80", " ", "12"])), None);
+        assert!(guides_json(Lang::English).contains(r#""acesso":{"nomes":["#) && GUIDES.iter().filter(|g| g.has_login()).count() == 1);
+    }
+
+    #[test]
     fn reads_what_the_tv_tells() {
         let board = read_board("note=Ol%C3%A1%20%26%20at%C3%A9&on=mdblist&on=torbox&on=outro&login=simkl&code=AB-12&link=https%3A%2F%2Fsimkl.com%2Fpin%2FAB-12", "");
         assert_eq!((board.note.as_str(), board.on.as_slice()), ("Olá & até", ["mdblist", "torbox"].as_slice()));
@@ -498,10 +551,10 @@ mod tests {
 
     #[test]
     fn opens_only_pages_of_the_service() {
-        for (service, good) in [("simkl", "https://simkl.com/pin/AB"), ("trakt", "https://trakt.tv/activate/AB12"), ("torbox", "https://torbox.app/oauth/device?app=Varanda&code=1"), ("jellyfin", "http://192.168.0.10:8096/web/#/quickconnect")] {
+        for (service, good) in [("plex", "https://plex.tv/link"), ("simkl", "https://simkl.com/pin/AB"), ("trakt", "https://trakt.tv/activate/AB12"), ("trakt", "https://auth.trakt.tv/activate/AB12"), ("torbox", "https://torbox.app/oauth/device?app=Varanda&code=1"), ("jellyfin", "http://192.168.0.10:8096/web/#/quickconnect")] {
             assert_eq!(safe_link(service, good.into(), "192.168.0.10"), good);
         }
-        for (service, bad) in [("simkl", "https://simkl.com.mal.com/"), ("simkl", "https://simkl.com@mal.com/"), ("simkl", "http://simkl.com/"), ("jellyfin", "file:///c:/a"), ("jellyfin", "calc.exe"), ("jellyfin", "http://a/\" x"), ("mdblist", "https://mdblist.com/")] {
+        for (service, bad) in [("plex", "https://plex.tv.mal.com/link"), ("emby", "http://192.168.0.10:8096/"), ("simkl", "https://simkl.com.mal.com/"), ("simkl", "https://simkl.com@mal.com/"), ("simkl", "http://simkl.com/"), ("jellyfin", "file:///c:/a"), ("jellyfin", "calc.exe"), ("jellyfin", "http://a/\" x"), ("mdblist", "https://mdblist.com/")] {
             assert_eq!(safe_link(service, bad.into(), "192.168.0.10"), "", "{bad}");
         }
     }

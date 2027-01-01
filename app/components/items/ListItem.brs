@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["back", "glow", "title", "detail", "badge", "mark", "section", "body", "icon", "iconBack", "letter"]
+    for each id in ["back", "glow", "title", "detail", "badge", "mark", "section", "body", "icon", "iconBack", "letter", "cut"]
         m[id] = m.top.findNode(id)
     end for
     m.title.font = sharedFont("strong", 36)
@@ -55,7 +55,7 @@ sub onSize()
     m.badge.height = 0
     left = 36
     if m.marked = true then left = 180
-    ' O ícone do serviço ou o logo do addon. O fundo escuro mantém visível um logo claro no cartão em foco.
+    ' O ícone do serviço ou o logo do addon. O fundo mantém visível um logo claro no cartão em foco.
     m.pictured = item.hasField("icon")
     if m.pictured then
         size = 51
@@ -63,8 +63,10 @@ sub onSize()
         for each node in [m.icon, m.iconBack, m.letter]
             node.width = size
             node.height = size
-            node.translation = [27, Int((h - size) / 2)]
         end for
+        if m.dots = invalid then m.dots = CreateObject("roDeviceInfo").GetUIResolution().height / 1080
+        m.cut.translation = [27, Int((h - size) / 2)]
+        m.cut.maskSize = [size * m.dots, size * m.dots]
         m.icon.loadWidth = size
         m.icon.loadHeight = size
         if m.icons <> item.icon then
@@ -106,10 +108,10 @@ end sub
 sub showIcon()
     item = m.top.itemContent
     m.icon.visible = m.pictured = true
-    m.iconBack.visible = m.icon.visible
+    m.cut.visible = m.icon.visible
     m.letter.visible = false
     if item = invalid or not m.icon.visible then return
-    m.iconBack.blendColor = "0x15171CFF"
+    m.iconBack.blendColor = "0x3A3D47FF"
     if m.icon.uri <> "" and m.icon.loadStatus <> "failed" then return
     if m.nextIcons.count() > 0 then
         m.icon.uri = m.nextIcons.Shift()
@@ -126,6 +128,7 @@ sub onFocus()
     if item = invalid then return
     level = focusLevel()
     m.glow.opacity = level
+    m.glow.blendColor = corFoco()
     if level > 0.5 then
         m.title.color = corTinta()
         m.detail.color = "0x0C0D10D9"

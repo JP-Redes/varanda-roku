@@ -150,7 +150,8 @@ function respond(client as object, failures as object) as integer
         reply(client.socket, "404 Not Found", "text/plain", CreateObject("roByteArray"))
         return 0
     end if
-    page = { titulo: m.top.title, texto: m.top.lead, rotulo: m.top.label, exemplo: m.top.example, aviso: "", tipo: "", idioma: metaLanguage(), codigo: codeFromQuery(client.data), endereco: "" }
+    page = { titulo: m.top.title, texto: m.top.lead, rotulo: m.top.label, exemplo: m.top.example, aviso: "", tipo: "", idioma: metaLanguage(), codigo: codeFromQuery(client.data), endereco: "", jeitos: "", servidor: "", usuario: "" }
+    if m.top.login then page.jeitos = "link"
     wrong = 0
     if hasPrefix(client.data, "POST ") then
         ' Um site aberto no celular não pode gastar as tentativas dele.
@@ -160,6 +161,13 @@ function respond(client as object, failures as object) as integer
         end if
         form = formFields(body)
         page.endereco = toText(form.url).Trim()
+        byLogin = m.top.login and form.jeito = "acesso"
+        if byLogin then
+            page.jeitos = "acesso"
+            page.servidor = toText(form.servidor).Trim()
+            page.usuario = toText(form.usuario).Trim()
+            page.endereco = loginText(page.servidor, page.usuario, toText(form.senha))
+        end if
         if not mayTry(failures, client.from) then
             page.aviso = txt("Muitas tentativas. Feche a tela na TV e abra de novo.")
         else if toText(form.pin).Trim() <> m.top.pin then
@@ -169,14 +177,17 @@ function respond(client as object, failures as object) as integer
             page.codigo = m.top.pin
             if page.endereco = "" then
                 page.aviso = txt("Preencha o campo antes de enviar.")
+                if byLogin then page.aviso = txt("Preencha todos os campos antes de enviar.")
             else
                 m.top.submitted = page.endereco
-                page.endereco = ""
+                page.servidor = ""
+                page.usuario = ""
                 page.aviso = txt("Enviado. Agora confirme na TV.")
                 page.tipo = "certo"
             end if
         end if
     end if
+    if page.tipo = "certo" or page.jeitos = "acesso" then page.endereco = ""
     text = ReadAsciiFile("pkg:/web/addon.html")
     ' Os textos fixos da página, antes de entrar o que a pessoa escreveu.
     while true

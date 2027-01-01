@@ -46,7 +46,7 @@ Use `"dryRun": true` nos parâmetros do player para não gravar progresso. O pac
 
 ## Traduções
 
-- **App da TV:** escreva `txt("texto em português")` e inclua o texto em `app/lang/en.json` e `app/lang/es.json`.
+- **App da TV:** escreva `txt("texto em português")` e inclua o texto em cada arquivo de `app/lang`. Para um idioma novo, crie o arquivo e acrescente o código em `appLanguages()`, em `app/source/util.brs`.
 - **Varanda Servidor:** uma linha `português¦inglês¦espanhol` em `servidor/src/textos.txt`.
 
 Os testes acusam texto sem tradução ou sem uso.

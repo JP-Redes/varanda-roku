@@ -1,5 +1,6 @@
 ' Grade de programação: um canal por linha, três horas por vez. OK no que está no ar abre o canal.
 sub init()
+    m.top.findNode("now").color = corLuz()
     for each id in ["title", "line", "about", "clock", "times", "rows", "names", "now", "hold", "settle", "minute"]
         m[id] = m.top.findNode(id)
     end for
@@ -216,7 +217,7 @@ sub drawLine(line as object, names as object, channel as object, focused as bool
                 text.color = corClara()
             end if
             if focused and cell.start = chosen.start then
-                node.blendColor = corClara()
+                node.blendColor = corFoco()
                 text.color = corTinta()
             end if
         end if
@@ -310,15 +311,28 @@ sub choose()
     end if
     m.said = ""
     message = txt("Começa às ") + clockOf(cell.start) + txt(", em ") + m.channels[m.row].name + "."
-    if cell.stop <= now then message = txt("Já terminou, às ") + clockOf(cell.stop) + "."
-    showDialog(cell.title, message, [txt("Voltar"), txt("Abrir o canal agora")], "onChosen")
+    buttons = [txt("Voltar"), txt("Abrir o canal agora")]
+    m.future = invalid
+    if cell.stop <= now then
+        message = txt("Já terminou, às ") + clockOf(cell.stop) + "."
+    else
+        m.future = cell
+        if hasReminder(m.channels[m.row], cell.start) then buttons.push(txt("Tirar o lembrete")) else buttons.push(txt("Lembrar quando começar"))
+    end if
+    showDialog(cell.title, message, buttons, "onChosen")
 end sub
 
 sub onChosen()
-    opened = m.top.getScene().dialog.buttonSelected = 1
+    button = m.top.getScene().dialog.buttonSelected
     closeDialog()
     m.top.setFocus(true)
-    if opened then go("PlayerView", liveParams(m.channels, m.row))
+    if button = 2 and m.future <> invalid then
+        note = txt("Lembrete retirado.")
+        if toggleReminder(m.channels[m.row], m.future) then note = txt("O Varanda avisa um minuto antes, se estiver aberto.")
+        m.about.font = face("text", 30, note)
+        tell(m.about, note)
+    end if
+    if button = 1 then go("PlayerView", liveParams(m.channels, m.row))
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean

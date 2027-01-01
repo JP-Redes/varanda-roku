@@ -13,11 +13,13 @@ function cacheRead(key as string) as dynamic
     if not CreateObject("roFileSystem").Exists(path) then return invalid
     entry = ParseJson(ReadAsciiFile(path), "i")
     if not isMap(entry) or entry.value = invalid or toInt(entry.until) < nowSeconds() then return invalid
+    ' Arquivo de outra chave, lido por engano: melhor pedir de novo do que usar o conteúdo errado.
+    if entry.key <> invalid and entry.key <> key then return invalid
     return entry
 end function
 
 sub cacheWrite(key as string, value as object, seconds as integer)
-    WriteAsciiFile(cachePath(key), FormatJson({ at: nowSeconds(), until: nowSeconds() + seconds, value: value }))
+    WriteAsciiFile(cachePath(key), FormatJson({ key: key, at: nowSeconds(), until: nowSeconds() + seconds, value: value }))
 end sub
 
 function cacheAge(entry as object) as integer

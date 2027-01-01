@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AmbientView" extends="BaseView">
+    <script type="text/brightscript" uri="AmbientView.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0C0D10FF" />
+        <Poster id="back0" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster id="back1" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+        <Poster id="shade" uri="pkg:/images/sombra.png" translation="[0,540]" width="1920" height="540" />
+        <Group id="words" translation="[96,822]">
+            <Label id="clock" width="900" color="0xFFFFFFFF"><Font role="font" uri="pkg:/fonts/display.ttf" size="96" /></Label>
+            <Label id="title" translation="[3,126]" width="1500" color="0xFFFFFFD9" />
+        </Group>
+        <Timer id="turn" duration="14" repeat="true" />
+    </children>
+</component>

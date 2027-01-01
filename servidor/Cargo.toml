@@ -1,6 +1,6 @@
 [package]
 name = "varanda-servidor"
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 description = "Servidor de torrents do Varanda: baixa e entrega o vídeo para a Roku na rede de casa."
 license = "GPL-3.0-only"

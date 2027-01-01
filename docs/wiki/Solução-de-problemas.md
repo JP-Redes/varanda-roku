@@ -27,6 +27,12 @@ Falta tradução no TMDB ou o serviço não respondeu. Confira também o **Idiom
 **O botão Pular abertura não aparece**
 Ainda não há tempos marcados para esse episódio no [IntroDB](https://introdb.app).
 
+**A imagem do episódio está borrada**
+É a proteção contra spoilers. Desligue em **Ajustes > Início e aparência > Esconder spoilers**.
+
+**Esqueci o PIN da TV ao vivo**
+Ele fica só na TV. Remova o app e instale de novo: a conta traz o resto de volta, mas os serviços e os addons que só existem na TV precisam ser postos outra vez.
+
 **"Este canal não abriu"**
 O canal pode estar fora do ar ou aceitar poucas TVs ao mesmo tempo. Tente outro e use **Atualizar canais** na TV ao vivo.
 
@@ -34,7 +40,7 @@ O canal pode estar fora do ar ou aceitar poucas TVs ao mesmo tempo. Tente outro 
 O provedor ou a lista não informou o guia desse canal. Peça ao provedor o endereço XMLTV e informe em **Ajustes > Serviços > Endereço do guia**.
 
 **O Trakt ou o Simkl não conecta**
-Confira se copiou a chave inteira. No Trakt são duas, Client ID e Client Secret, nessa ordem e separadas por espaço, e o Redirect uri do aplicativo precisa ser `urn:ietf:wg:oauth:2.0:oob`.
+Confira se copiou a chave inteira. Nos dois sites basta o Client ID do aplicativo que você criou.
 
 **"Não achei uma sala com esse código"**
 A sala terminou ou o código foi digitado errado. Ele não usa as letras I e O nem os números 0 e 1.

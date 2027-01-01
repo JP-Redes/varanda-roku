@@ -1,4 +1,4 @@
-' Servidor Jellyfin da própria pessoa: catálogos, detalhes, fontes, reprodução e ponto do vídeo.
+' Servidor Jellyfin ou Emby da própria pessoa (os dois nasceram do mesmo projeto e respondem quase igual): catálogos, detalhes, fontes, reprodução e ponto do vídeo.
 
 function jellyfinHeader(token as string) as string
     text = "MediaBrowser Client=" + quoted("Varanda") + ", Device=" + quoted("Roku") + ", DeviceId=" + quoted(clientId()) + ", Version=" + quoted(CreateObject("roAppInfo").GetVersion())
@@ -10,10 +10,27 @@ function quoted(text as string) as string
     return Chr(34) + text + Chr(34)
 end function
 
+' O Emby lê a chave em cabeçalhos próprios.
+function serverHeaders(account as object) as object
+    token = toText(account.token)
+    if account.kind <> "emby" then return { "Authorization": jellyfinHeader(token) }
+    headers = { "X-Emby-Authorization": jellyfinHeader("") }
+    if token <> "" then headers["X-Emby-Token"] = token
+    return headers
+end function
+
 function askJellyfin(method as string, account as object, path as string, body = invalid as dynamic, timeoutMs = 10000 as integer) as object
     text = ""
     if body <> invalid then text = FormatJson(body)
-    return sendRequest(method, account.url + path, jellyfinHeader(toText(account.token)), text, "application/json", timeoutMs)
+    return sendRequest(method, account.url + path, "", text, "application/json", timeoutMs, serverHeaders(account))
+end function
+
+function refusedText(kind as string) as string
+    return txt("O servidor recusou o acesso. Conecte de novo em Ajustes, Serviços: ") + serverName(kind) + "."
+end function
+
+function silentText(kind as string) as string
+    return txt("O seu servidor não respondeu: ") + serverName(kind) + "."
 end function
 
 function goodCode(code as integer) as boolean
@@ -23,13 +40,16 @@ end function
 ' ---- Entrar ----
 
 ' Confere o endereço e pede um código do Quick Connect. quick false: o servidor só aceita usuário e senha.
-function startJellyfin(raw as string) as object
-    url = jellyfinAddress(raw)
+function startServer(kind as string, raw = "" as string) as object
+    if kind = "plex" then return startPlex()
+    url = serverAddress(raw)
     if url = "" then return { state: "address" }
-    server = { url: url }
+    server = { url: url, kind: kind }
     info = askJellyfin("GET", server, "/System/Info/Public")
     if not isMap(info.json) or toText(info.json.version) = "" then return { state: "offline" }
-    entry = { state: "ok", service: "jellyfin", url: url, server: plainText(toText(info.json.serverName, "Jellyfin")), quick: false }
+    entry = { state: "ok", service: kind, kind: kind, url: url, server: plainText(toText(info.json.serverName, serverName(kind))), quick: false }
+    ' O Emby não tem Conexão rápida.
+    if kind = "emby" then return entry
     reply = askJellyfin("POST", server, "/QuickConnect/Initiate")
     if isMap(reply.json) and toText(reply.json.secret) <> "" and toText(reply.json.code) <> "" then
         entry.append({ quick: true, secret: reply.json.secret, code: toText(reply.json.code), page: url, link: url + "/web/#/quickconnect", interval: 5, life: 600 })
@@ -37,7 +57,8 @@ function startJellyfin(raw as string) as object
     return entry
 end function
 
-function pollJellyfin(entry as object) as string
+function pollServer(entry as object) as string
+    if entry.service = "plex" then return pollPlex(entry)
     reply = askJellyfin("GET", entry, "/QuickConnect/Connect?secret=" + entry.secret.EncodeUriComponent())
     if reply.code = 0 or reply.code >= 500 then return "pending"
     if not isMap(reply.json) then return "expired"
@@ -54,50 +75,63 @@ function saveJellyfin(entry as object, reply as object) as string
     if reply.code = 0 then return "offline"
     if not goodCode(reply.code) or not isMap(reply.json) or not isMap(reply.json.user) or toText(reply.json.accessToken) = "" then return "denied"
     account = { url: entry.url, token: reply.json.accessToken, user: toText(reply.json.user.id), name: plainText(toText(reply.json.user.name)), server: toText(entry.server) }
-    if not storeWrite("jellyfin", account) then return "full"
+    if not storeWrite(entry.kind, account) then return "full"
     return "approved"
 end function
 
-function jellyfinState(account as dynamic) as string
+function serverState(account as dynamic) as string
     if account = invalid then return "denied"
-    reply = askJellyfin("GET", account, "/Users/Me")
+    if account.kind = "plex" then return plexState(account)
+    path = "/Users/Me"
+    if account.kind = "emby" then path = "/Users/" + account.user
+    reply = askJellyfin("GET", account, path)
     if goodCode(reply.code) then return "active"
     if reply.code = 401 or reply.code = 403 then return "denied"
     return "offline"
 end function
 
-sub leaveJellyfin()
-    account = jellyfinAccount()
-    storeDelete("jellyfin")
-    if account <> invalid then askJellyfin("POST", account, "/Sessions/Logout", invalid, 5000)
+sub leaveServer(kind as string)
+    account = serverAccount(kind)
+    storeDelete(kind)
+    if account <> invalid and kind <> "plex" then askJellyfin("POST", account, "/Sessions/Logout", invalid, 5000)
 end sub
 
 ' ---- Catálogos ----
 
-function jellyfinManifest(account as object) as object
+function serverManifest(account as object) as object
+    name = serverName(account.kind)
+    mark = serverMark(account.kind)
     catalogs = []
     for each kind in ["movie", "series"]
-        catalogs.push(jellyfinCatalog("recentes", kind, txt("Novidades do Jellyfin"), false))
-        catalogs.push(jellyfinCatalog("tudo", kind, txt("Tudo do Jellyfin"), true))
+        catalogs.push(serverCatalog("recentes", kind, txt("Novidades do ") + name, false))
+        catalogs.push(serverCatalog("tudo", kind, txt("Tudo do ") + name, true))
     end for
     return {
-        url: jellyfinBase(), id: "jellyfin", name: "Jellyfin", description: toText(account.server), types: ["movie", "series"], idPrefixes: ["tt", "jf:"]
-        resources: ["catalog", "stream", { name: "meta", idPrefixes: ["jf:"] }], catalogs: catalogs
+        url: account.kind + ":", id: account.kind, name: name, description: toText(account.server), types: ["movie", "series"], idPrefixes: ["tt", mark]
+        resources: ["catalog", "stream", { name: "meta", idPrefixes: [mark] }], catalogs: catalogs
     }
 end function
 
 ' O catálogo completo fica em Explorar e na busca; o de novidades vira fileira.
-function jellyfinCatalog(id as string, kind as string, name as string, whole as boolean) as object
+function serverCatalog(id as string, kind as string, name as string, whole as boolean) as object
     return { id: id, type: kind, name: name, canSearch: whole, canSkip: true, needsExtra: false, needsOther: false, hidden: whole, genres: [], needsGenre: false, needsOtherThanGenre: false }
 end function
 
-' O pedido de um catálogo: { url } nos addons e { url, headers, timeout } no Jellyfin.
+' O pedido de um catálogo: { url } nos addons e { url, headers, timeout } no servidor da pessoa.
 function catalogRequest(base as string, kind as string, id as string, extra = "" as string) as object
-    if base <> jellyfinBase() then return { url: resourceUrl(base, "catalog", kind, id, extra) }
-    path = "&recursive=true&collapseBoxSetItems=false&enableTotalRecordCount=false&limit=50&fields=ProviderIds,Overview,Genres&includeItemTypes=" + jellyfinType(kind)
+    if not isPersonal(base) then return { url: resourceUrl(base, "catalog", kind, id, extra) }
+    account = serverOf(base)
+    if account = invalid then return { url: "" }
+    if account.kind = "plex" then return plexCatalog(account, kind, id, extra)
+    path = "&recursive=true&collapseBoxSetItems=false&enableTotalRecordCount=false&limit=50&fields=" + titleFields() + "&includeItemTypes=" + jellyfinType(kind)
     if id = "recentes" then path = path + "&sortBy=DateCreated&sortOrder=Descending" else path = path + "&sortBy=SortName&sortOrder=Ascending"
     if extra <> "" then path = path + "&" + extra.Replace("search=", "searchTerm=").Replace("skip=", "startIndex=")
-    return jellyfinJob("/Items", path)
+    return jellyfinJob(account, "/Items", path)
+end function
+
+' O Emby só manda o ano e a nota quando pedidos.
+function titleFields() as string
+    return "ProviderIds,Overview,Genres,ProductionYear,CommunityRating"
 end function
 
 function jellyfinType(kind as string) as string
@@ -105,27 +139,34 @@ function jellyfinType(kind as string) as string
     return "Series"
 end function
 
-function jellyfinJob(path as string, query as string) as object
-    account = jellyfinAccount()
-    if account = invalid then return { url: "" }
-    return { url: account.url + path + "?userId=" + account.user + query, headers: { "Authorization": jellyfinHeader(account.token) }, timeout: 8000 }
+function jellyfinJob(account as object, path as string, query as string) as object
+    return { url: account.url + path + "?userId=" + account.user + query, headers: serverHeaders(account), timeout: 8000 }
 end function
 
-' A resposta do Jellyfin no mesmo formato da dos addons.
-function catalogJson(json as dynamic) as dynamic
-    if not isMap(json) or json.metas <> invalid or not isArray(json.items) then return json
-    account = jellyfinAccount()
+' A resposta do servidor no mesmo formato da dos addons.
+function catalogJson(json as dynamic, base as string) as dynamic
+    if not isPersonal(base) or not isMap(json) or json.metas <> invalid then return json
+    account = serverOf(base)
     if account = invalid then return invalid
     metas = []
+    if account.kind = "plex" then
+        items = plexItems(json)
+        if items = invalid then return invalid
+        for each item in items
+            if isMap(item) and toText(item.ratingKey) <> "" then metas.push(plexTitle(item, account))
+        end for
+        return { metas: metas }
+    end if
+    if not isArray(json.items) then return invalid
     for each item in json.items
-        if isMap(item) and toText(item.id) <> "" then metas.push(jellyfinTitle(item, account.url))
+        if isMap(item) and toText(item.id) <> "" then metas.push(jellyfinTitle(item, account))
     end for
     return { metas: metas }
 end function
 
 ' Com o código do IMDb, o título é o mesmo dos addons: detalhes em português, outras fontes e progresso na conta.
-function jellyfinTitle(item as object, server as string) as object
-    id = "jf:" + item.id
+function jellyfinTitle(item as object, account as object) as object
+    id = serverMark(account.kind) + item.id
     if isMap(item.providerIds) and CreateObject("roRegex", "^tt\d+$", "").IsMatch(toText(item.providerIds.imdb)) then id = toText(item.providerIds.imdb)
     kind = "movie"
     if toText(item.type) = "Series" then kind = "series"
@@ -136,7 +177,7 @@ function jellyfinTitle(item as object, server as string) as object
     if item.communityRating <> invalid then meta.imdbRating = oneDecimal(item.communityRating)
     seconds = tickSeconds(item.runTimeTicks)
     if seconds > 0 then meta.runtime = formatClock(seconds)
-    picture = server + "/Items/" + item.id + "/Images/"
+    picture = account.url + "/Items/" + item.id + "/Images/"
     if isMap(item.imageTags) then
         if toText(item.imageTags.primary) <> "" then meta.poster = picture + "Primary?maxWidth=400&tag=" + item.imageTags.primary
         if toText(item.imageTags.logo) <> "" then meta.logo = picture + "Logo?maxWidth=700&tag=" + item.imageTags.logo
@@ -164,29 +205,30 @@ end function
 ' ---- Detalhes de um título que só existe no servidor ----
 
 function fetchMeta(base as string, kind as string, id as string) as dynamic
-    if base <> jellyfinBase() then return getJson(resourceUrl(base, "meta", kind, id))
-    account = jellyfinAccount()
+    if not isPersonal(base) then return getJson(resourceUrl(base, "meta", kind, id))
+    account = serverOf(base)
     if account = invalid then return invalid
+    if account.kind = "plex" then return plexMeta(account, id)
     item = Mid(id, 4)
-    reply = askJellyfin("GET", account, "/Items?userId=" + account.user + "&fields=ProviderIds,Overview,Genres,People&ids=" + item.EncodeUriComponent())
+    reply = askJellyfin("GET", account, "/Items?userId=" + account.user + "&fields=" + titleFields() + ",People&ids=" + item.EncodeUriComponent())
     if not isMap(reply.json) or asList(reply.json.items).count() = 0 then return invalid
-    meta = jellyfinTitle(reply.json.items[0], account.url)
+    meta = jellyfinTitle(reply.json.items[0], account)
     meta.id = id
     if meta.type = "series" then
-        reply = askJellyfin("GET", account, "/Shows/" + item.EncodeUriComponent() + "/Episodes?userId=" + account.user + "&fields=Overview")
+        reply = askJellyfin("GET", account, "/Shows/" + item.EncodeUriComponent() + "/Episodes?userId=" + account.user + "&fields=Overview,PremiereDate")
         if not isMap(reply.json) then return invalid
-        meta.videos = jellyfinEpisodes(reply.json, account.url)
+        meta.videos = jellyfinEpisodes(reply.json, account)
     end if
     return { meta: meta }
 end function
 
-function jellyfinEpisodes(json as object, server as string) as object
+function jellyfinEpisodes(json as object, account as object) as object
     videos = []
     for each item in asList(json.items)
         if isMap(item) and toInt(item.indexNumber) > 0 then
             thumb = ""
-            if isMap(item.imageTags) and toText(item.imageTags.primary) <> "" then thumb = server + "/Items/" + item.id + "/Images/Primary?maxWidth=600&tag=" + item.imageTags.primary
-            videos.push({ id: "jf:" + item.id, season: toInt(item.parentIndexNumber), episode: toInt(item.indexNumber), name: toText(item.name), overview: toText(item.overview), released: toText(item.premiereDate), thumbnail: thumb })
+            if isMap(item.imageTags) and toText(item.imageTags.primary) <> "" then thumb = account.url + "/Items/" + item.id + "/Images/Primary?maxWidth=600&tag=" + item.imageTags.primary
+            videos.push({ id: serverMark(account.kind) + item.id, season: toInt(item.parentIndexNumber), episode: toInt(item.indexNumber), name: toText(item.name), overview: toText(item.overview), released: toText(item.premiereDate), thumbnail: thumb })
         end if
     end for
     return videos
@@ -195,59 +237,104 @@ end function
 ' ---- Fontes ----
 ' O servidor não procura pelo código do IMDb: o app guarda por 15 minutos um índice { tt…: id }.
 
-function jellyfinSearch(id as string) as dynamic
-    if hasPrefix(id, "jf:") then return itemJob({ id: Mid(id, 4), season: 0, episode: 0 })
+function serverSearch(account as object, kind as string, id as string) as dynamic
+    if hasPrefix(id, serverMark(account.kind)) then return itemJob(account, { kind: kind, id: Mid(id, 4), season: 0, episode: 0 })
     parts = id.Split(":")
-    wanted = { imdb: parts[0], season: 0, episode: 0 }
+    wanted = { kind: kind, imdb: parts[0], season: 0, episode: 0 }
     if parts.count() >= 3 then
         wanted.season = toInt(parts[1])
         wanted.episode = toInt(parts[2])
     end if
-    saved = cacheRead(indexKey())
+    saved = cacheRead(indexKey(account, kind))
     if saved <> invalid then
         if toText(saved.value[wanted.imdb]) = "" then return invalid
         wanted.id = saved.value[wanted.imdb]
-        return itemJob(wanted)
+        return itemJob(account, wanted)
     end if
-    job = jellyfinJob("/Items", "&recursive=true&collapseBoxSetItems=false&enableImages=false&enableTotalRecordCount=false&enableUserData=false&limit=15000&fields=ProviderIds&includeItemTypes=Movie,Series")
-    job.append({ jellyfin: "index", wanted: wanted, name: "Jellyfin" })
-    return job
+    return indexJob(account, wanted)
 end function
 
-function indexKey() as string
-    account = jellyfinAccount()
-    if account = invalid then return "jfindex"
-    return "jfindex|" + account.url + "|" + account.user
-end function
-
-function itemJob(wanted as object) as object
-    if wanted.episode > 0 then
-        job = jellyfinJob("/Shows/" + wanted.id.EncodeUriComponent() + "/Episodes", "&fields=MediaSources&season=" + wanted.season.toStr())
+function indexJob(account as object, wanted as object) as object
+    if account.kind = "plex" then
+        job = plexIndexJob(account, wanted)
     else
-        job = jellyfinJob("/Items", "&fields=MediaSources&ids=" + wanted.id.EncodeUriComponent())
+        job = jellyfinJob(account, "/Items", "&recursive=true&collapseBoxSetItems=false&enableImages=false&enableTotalRecordCount=false&enableUserData=false&limit=15000&fields=ProviderIds&includeItemTypes=Movie,Series")
     end if
-    job.append({ jellyfin: "item", wanted: wanted, name: "Jellyfin" })
+    job.append({ server: "index", account: account, wanted: wanted, name: serverName(account.kind) })
     return job
 end function
 
-sub collectJellyfin(ctx as object, job as object, json as dynamic)
-    if not isMap(json) or not isArray(json.items) then
+' No Plex, filmes e séries vêm em pedidos separados.
+function indexKey(account as object, kind as string) as string
+    if account.kind <> "plex" then kind = ""
+    return "jfindex|" + account.url + "|" + account.user + "|" + kind
+end function
+
+function itemJob(account as object, wanted as object) as object
+    if account.kind = "plex" then
+        job = plexItemJob(account, wanted)
+    else if wanted.episode > 0 then
+        job = jellyfinJob(account, "/Shows/" + wanted.id.EncodeUriComponent() + "/Episodes", "&fields=MediaSources&season=" + wanted.season.toStr())
+    else
+        job = jellyfinJob(account, "/Items", "&fields=MediaSources&ids=" + wanted.id.EncodeUriComponent())
+    end if
+    job.append({ server: "item", account: account, wanted: wanted, name: serverName(account.kind) })
+    return job
+end function
+
+sub collectServer(ctx as object, job as object, json as dynamic)
+    plex = job.account.kind = "plex"
+    if not isMap(json) or (plex and plexItems(json) = invalid) or (not plex and not isArray(json.items)) then
         ctx.top.chunk = { addon: job.name, streams: [], skipped: 0, hidden: 0, torrents: ctx.torrents, failed: true }
         return
     end if
     wanted = job.wanted
-    if job.jellyfin = "index" then
-        index = jellyfinIndex(json)
-        cacheWrite(indexKey(), index, 900)
+    if job.server = "index" then
+        index = serverIndex(job.account, json)
+        cacheWrite(indexKey(job.account, wanted.kind), index, 900)
         if toText(index[wanted.imdb]) = "" then return
         wanted.id = index[wanted.imdb]
         ' getAll continua enquanto a lista de pedidos crescer.
-        ctx.jobs.push(itemJob(wanted))
+        ctx.jobs.push(itemJob(job.account, wanted))
         return
     end if
-    streams = jellyfinStreams(json, wanted)
+    if plex then streams = plexStreams(json, wanted) else streams = jellyfinStreams(json, wanted, job.account.kind)
     if streams.count() > 0 then ctx.top.chunk = { addon: job.name, streams: streams, skipped: 0, hidden: 0, torrents: ctx.torrents, failed: false }
 end sub
+
+function serverIndex(account as object, json as object) as object
+    if account.kind = "plex" then return plexIndex(json)
+    return jellyfinIndex(json)
+end function
+
+' O código do título no servidor; "" se ele não está lá.
+function serverItem(account as object, meta as object) as string
+    if hasPrefix(meta.id, serverMark(account.kind)) then return Mid(meta.id, 4)
+    if not hasPrefix(meta.id, "tt") then return ""
+    key = indexKey(account, meta.type)
+    saved = cacheRead(key)
+    if saved <> invalid then return toText(saved.value[meta.id])
+    job = indexJob(account, { kind: meta.type, imdb: meta.id, season: 0, episode: 0 })
+    json = sendRequest("GET", job.url, "", "", "", 8000, job.headers).json
+    if not isMap(json) then return ""
+    index = serverIndex(account, json)
+    cacheWrite(key, index, 900)
+    return toText(index[meta.id])
+end function
+
+function serverTrailer(account as object, meta as object) as object
+    none = { url: "", format: "" }
+    item = serverItem(account, meta)
+    if item = "" then return none
+    if account.kind = "plex" then return plexTrailer(account, item)
+    path = "/Items/" + item + "/LocalTrailers?userId=" + account.user
+    if account.kind = "emby" then path = "/Users/" + account.user + "/Items/" + item + "/LocalTrailers"
+    list = asList(askJellyfin("GET", account, path, invalid, 6000).json)
+    if list.count() = 0 or not isMap(list[0]) or toText(list[0].id) = "" then return none
+    opened = openServer({ kind: account.kind, item: toText(list[0].id), source: "" })
+    if opened.problem <> invalid then return none
+    return { url: opened.url, format: opened.format }
+end function
 
 function jellyfinIndex(json as object) as object
     index = {}
@@ -257,21 +344,21 @@ function jellyfinIndex(json as object) as object
     return index
 end function
 
-function jellyfinStreams(json as object, wanted as object) as object
+function jellyfinStreams(json as object, wanted as object, kind = "jellyfin" as string) as object
     streams = []
     for each item in json.items
         first = toInt(item.indexNumber)
         last = toInt(item.indexNumberEnd, first)
         if wanted.episode <= 0 or (wanted.episode >= first and wanted.episode <= last and toInt(item.parentIndexNumber) = wanted.season) then
             for each source in asList(item.mediaSources)
-                if isMap(source) and toText(source.id) <> "" then streams.push(jellyfinStream(toText(item.id), source))
+                if isMap(source) and toText(source.id) <> "" then streams.push(jellyfinStream(toText(item.id), source, kind))
             end for
         end if
     end for
     return streams
 end function
 
-function jellyfinStream(item as string, source as object) as object
+function jellyfinStream(item as string, source as object, home as string) as object
     quality = ""
     facts = []
     voices = {}
@@ -288,9 +375,15 @@ function jellyfinStream(item as string, source as object) as object
     end for
     size = sizeText(source.size)
     if size <> "" then facts.push(size)
+    stream = serverStream(home, item, toText(source.id))
+    stream.append({ name: plainText(toText(source.name, serverName(home))), detail: joinText(facts, "     "), quality: quality })
+    return stream
+end function
+
+function serverStream(kind as string, item as string, source as string) as object
     return {
-        url: "jellyfin://" + item + "/" + source.id, torrent: invalid, name: plainText(toText(source.name, "Jellyfin")), detail: joinText(facts, "     "), filename: "", headers: {}
-        addon: "Jellyfin", warning: "", quality: quality, service: "", ready: false, bingeGroup: "jellyfin", videoHash: "", videoSize: "", subtitles: [], jellyfin: { item: item, source: toText(source.id) }
+        url: kind + "://" + item + "/" + source, torrent: invalid, name: serverName(kind), detail: "", filename: "", headers: {}
+        addon: serverName(kind), warning: "", quality: "", service: "", ready: false, bingeGroup: kind, videoHash: "", videoSize: "", subtitles: [], server: { kind: kind, item: item, source: source }
     }
 end function
 
@@ -333,30 +426,35 @@ function jellyfinProfile() as object
     }
 end function
 
-function openJellyfin(target as object) as object
-    account = jellyfinAccount()
-    if account = invalid then return { problem: txt("O Jellyfin não está mais conectado a esta TV.") }
-    body = { "UserId": account.user, "MediaSourceId": target.source, "DeviceProfile": jellyfinProfile() }
+function openServer(target as object) as object
+    account = serverAccount(target.kind)
+    if account = invalid then return { problem: txt("Este servidor não está mais conectado a esta TV.") }
+    if account.kind = "plex" then return openPlex(account, target)
+    ' O Jellyfin trocou o nome do parâmetro; o Emby segue com o antigo.
+    keyName = "ApiKey="
+    if account.kind = "emby" then keyName = "api_key="
+    body = { "UserId": account.user, "DeviceProfile": jellyfinProfile() }
+    if target.source <> "" then body["MediaSourceId"] = target.source
     reply = askJellyfin("POST", account, "/Items/" + target.item + "/PlaybackInfo?userId=" + account.user, body, 20000)
-    if reply.code = 401 or reply.code = 403 then return { problem: txt("O Jellyfin recusou o acesso. Conecte de novo em Ajustes, Serviços.") }
-    if not isMap(reply.json) then return { problem: txt("O servidor Jellyfin não respondeu.") }
+    if reply.code = 401 or reply.code = 403 then return { problem: refusedText(account.kind) }
+    if not isMap(reply.json) then return { problem: silentText(account.kind) }
     source = invalid
     for each entry in asList(reply.json.mediaSources)
         if isMap(entry) and (source = invalid or toText(entry.id) = target.source) then source = entry
     end for
-    if source = invalid then return { problem: txt("O Jellyfin não liberou este vídeo para o seu usuário.") }
-    opened = { headers: {}, subtitles: [], playing: { item: target.item, source: toText(source.id), session: toText(reply.json.playSessionId), method: "DirectPlay" } }
+    if source = invalid then return { problem: txt("O servidor não liberou este vídeo para o seu usuário.") }
+    opened = { headers: {}, subtitles: [], playing: { kind: account.kind, item: target.item, source: toText(source.id), session: toText(reply.json.playSessionId), method: "DirectPlay" } }
     if isTrue(source.supportsDirectPlay) then
         ' A chave vai no endereço, e não em um cabeçalho: a Roku repetiria o cabeçalho a quem hospeda as legendas.
         opened.format = "mp4"
         if CreateObject("roRegex", "mkv|webm|matroska", "i").IsMatch(toText(source.container)) then opened.format = "mkv"
-        opened.url = account.url + "/Videos/" + target.item + "/stream?static=true&mediaSourceId=" + toText(source.id).EncodeUriComponent() + "&ApiKey=" + account.token.EncodeUriComponent()
+        opened.url = account.url + "/Videos/" + target.item + "/stream?static=true&mediaSourceId=" + toText(source.id).EncodeUriComponent() + "&" + keyName + account.token.EncodeUriComponent()
     else if toText(source.transcodingUrl) <> "" then
         opened.format = "hls"
         opened.url = account.url + source.transcodingUrl
         opened.playing.method = "Transcode"
     else
-        return { problem: txt("O Jellyfin não consegue converter este vídeo para a Roku. Confira a conversão nas configurações do servidor.") }
+        return { problem: txt("O servidor não consegue converter este vídeo para a Roku. Confira a conversão nas configurações do servidor.") }
     end if
     for each track in asList(source.mediaStreams)
         if toText(track.type) = "Subtitle" and toText(track.deliveryMethod) = "External" and toText(track.deliveryUrl) <> "" then
@@ -364,9 +462,9 @@ function openJellyfin(target as object) as object
             if Left(link, 1) = "/" then link = account.url + link
             if CreateObject("roRegex", "[?&]api_?key=", "i").IsMatch(link) = false then
                 if Instr(1, link, "?") = 0 then link = link + "?" else link = link + "&"
-                link = link + "ApiKey=" + account.token.EncodeUriComponent()
+                link = link + keyName + account.token.EncodeUriComponent()
             end if
-            if hasPrefix(link, account.url + "/") then opened.subtitles.push({ url: link, lang: toText(track.language), source: "Jellyfin" })
+            if hasPrefix(link, account.url + "/") then opened.subtitles.push({ url: link, lang: toText(track.language), source: serverName(account.kind) })
         end if
     end for
     opened.append(serverPoint(account, target.item))
@@ -388,9 +486,13 @@ function serverPoint(account as object, item as string) as object
 end function
 
 ' stage: start, progress ou stop. O servidor marca como visto e guarda o ponto.
-sub reportJellyfin(params as object)
-    account = jellyfinAccount()
+sub reportServer(params as object)
+    account = serverAccount(toText(params.playing.kind))
     if account = invalid then return
+    if account.kind = "plex" then
+        reportPlex(account, params)
+        return
+    end if
     paths = { start: "/Sessions/Playing", progress: "/Sessions/Playing/Progress", stop: "/Sessions/Playing/Stopped" }
     playing = params.playing
     body = {
@@ -398,5 +500,5 @@ sub reportJellyfin(params as object)
         "PositionTicks": params.position * 10000000&, "IsPaused": params.paused = true, "CanSeek": true
     }
     reply = askJellyfin("POST", account, paths[params.stage], body, 8000)
-    print "[jellyfin] "; params.stage; " http="; reply.code
+    print "[servidor] "; params.stage; " http="; reply.code
 end sub

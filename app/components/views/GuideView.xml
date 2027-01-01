@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="GuideView" extends="BaseView">
     <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="pkg:/source/live.brs" />
     <script type="text/brightscript" uri="GuideView.brs" />
     <children>
         <Label id="title" translation="[96,48]" width="1428" height="78" color="0xFFFFFFFF" vertAlign="bottom" />

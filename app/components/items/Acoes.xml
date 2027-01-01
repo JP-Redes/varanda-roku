@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Botões da página do título. O principal mostra sempre o nome; os outros são ícones, e o que está em foco abre com o
+     nome. Assim cabem todos na tela, em qualquer idioma. Recebe o foco inteiro. -->
+<component name="Acoes" extends="Group">
+    <interface>
+        <!-- [{ action, label, icon, main }] -->
+        <field id="items" type="array" onChange="onItems" />
+        <field id="at" type="integer" value="0" onChange="onAt" alwaysNotify="true" />
+        <field id="chosen" type="string" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/source/look.brs" />
+    <script type="text/brightscript" uri="Acoes.brs" />
+    <children>
+        <Group id="buttons" />
+        <!-- Só o andamento da animação, de 0 a 1. -->
+        <Group id="pace" opacity="1" />
+        <Animation id="open" duration="0.2" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="pace.opacity" />
+        </Animation>
+    </children>
+</component>

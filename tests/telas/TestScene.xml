@@ -6,6 +6,7 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/source/util.brs" />
     <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/services.brs" />
     <script type="text/brightscript" uri="pkg:/components/tasks/cache.brs" />
     <script type="text/brightscript" uri="TestScene.brs" />
 </component>

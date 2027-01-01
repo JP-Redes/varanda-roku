@@ -10,7 +10,7 @@ BrightScript e SceneGraph, sem dependências externas dentro do app.
         views/             uma tela por arquivo; todas herdam de BaseView
         items/             cartões, linhas, avatar, telas de carregamento
         tasks/             tudo o que usa rede ou disco, fora da thread de desenho
-      lang/                textos em inglês e espanhol
+      lang/                textos nos outros 10 idiomas
       web/                 páginas que a TV mostra no celular
       fonts/  images/
     tests/                 testes que rodam no computador

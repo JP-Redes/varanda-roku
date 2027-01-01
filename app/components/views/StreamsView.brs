@@ -32,6 +32,7 @@ sub onShow(unused = invalid as dynamic)
         params = m.top.params
         ' auto {group, addon, name}: troca de episódio pelo player, que escolhe a fonte sozinha.
         m.auto = params.auto
+        if m.auto = invalid then m.global.streak = 0
         m.choosing = m.auto = invalid and params.manual <> true and storeRead("autoPick", false) = true
         showLoader(m.loader, params.meta, params.video)
         m.loader.status = txt("Procurando fontes")
@@ -263,14 +264,14 @@ sub refreshText()
     m.filter.text = ""
     if m.groups.count() > 1 then m.filter.text = "‹   " + names + "   ›"
     notes = []
-    if m.skipped > 0 then notes.push(m.skipped.toStr() + txt(" fontes omitidas: usenet, YouTube e links externos não tocam na Roku."))
+    if m.skipped > 0 then notes.push(txt("Usenet, YouTube e links externos não tocam na Roku. Fontes omitidas: ") + m.skipped.toStr() + ".")
     ' Só com torrents, o aviso no centro da tela já explica.
     if m.done and m.groups.count() = 0 and onlyTorrents() then
         m.note.text = ""
     else if m.hidden > 0 and m.torrents = "down" then
-        notes.push(txt("O servidor de torrents não respondeu: ") + m.hidden.toStr() + txt(" torrents omitidos."))
+        notes.push(txt("O servidor de torrents não respondeu. Torrents omitidos: ") + m.hidden.toStr() + ".")
     else if m.hidden > 0 then
-        notes.push(m.hidden.toStr() + txt(" torrents omitidos. Para usá-los, abra Ajustes e depois Torrents."))
+        notes.push(txt("Para usar torrents, abra Ajustes e depois Torrents. Torrents omitidos: ") + m.hidden.toStr() + ".")
     end if
     if m.done and m.missing.count() > 0 and m.groups.count() > 0 then notes.push(missingText(m.missing))
     m.note.text = joinText(notes, "  ")

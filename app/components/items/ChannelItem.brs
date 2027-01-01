@@ -54,5 +54,6 @@ sub onFocus()
     if m.top.gridHasFocus then level = m.top.focusPercent * m.top.rowFocusPercent
     if level = m.level then return
     m.level = level
+    m.ring.blendColor = corFoco()
     swell(level, 15)
 end sub

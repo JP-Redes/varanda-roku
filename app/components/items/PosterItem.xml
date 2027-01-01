@@ -15,11 +15,13 @@
     <script type="text/brightscript" uri="PosterItem.brs" />
     <children>
         <Group id="body" translation="[12,18]">
-            <Rectangle id="back" color="0x212328FF" />
+            <MaskGroup id="mask">
+                <Poster id="back" uri="pkg:/images/cartao.9.png" blendColor="0x212328FF" />
+                <Poster id="art" loadDisplayMode="scaleToZoom" />
+            </MaskGroup>
             <Label id="name" translation="[15,15]" width="0" color="0xFFFFFFB3" wrap="true" horizAlign="center" vertAlign="center" />
-            <Poster id="art" loadDisplayMode="scaleToZoom" />
-            <Poster id="corners" uri="pkg:/images/cantos.9.png" translation="[-1,-1]" blendColor="0x0C0D10FF" />
             <Poster id="ring" uri="pkg:/images/anel.9.png" translation="[-5,-5]" opacity="0" />
         </Group>
+        <Group id="pulse" opacity="0" />
     </children>
 </component>

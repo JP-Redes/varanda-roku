@@ -14,6 +14,8 @@ O Varanda não tem servidor próprio, anúncios nem coleta de uso.
 | `api.introdb.app` | O código do título e o número do episódio | Ao abrir um vídeo |
 | `api.aniskip.com` e `kitsu.io` | O código do anime e o número do episódio | Ao abrir um anime |
 | `v3-cinemeta.strem.io` | O gênero e o tipo do título, ou o nome da pessoa do elenco | Ao abrir a página de um título ou de alguém do elenco |
+| `api.tiffara.com` | O código do título | Ao abrir um vídeo, com **Classificação e avisos no começo** ligado |
+| `opensubtitles-v3.strem.io` | O código do título e os dados do arquivo de vídeo | Ao abrir um vídeo, com **Buscar no OpenSubtitles** ligado |
 | `api.github.com` | Nada além do pedido da última versão | Ao abrir o app e, no Varanda Servidor, também a cada 12 horas |
 
 ### Só se você usar
@@ -22,10 +24,11 @@ O Varanda não tem servidor próprio, anúncios nem coleta de uso.
 |---|---|
 | Salas do Nuvio | O título, o episódio, o ponto do vídeo e o nome que os outros veem. O endereço do vídeo nunca vai |
 | Provedor ou lista de TV | O pedido da lista, do guia e do canal aberto |
-| Seu Jellyfin | O que você abre e o ponto em que parou |
+| Seu Jellyfin, Emby ou Plex | O que você abre e o ponto em que parou |
+| `plex.tv` | O pedido do código de acesso e da lista dos seus servidores |
 | Real-Debrid, TorBox ou Premiumize | O código do torrent escolhido e o pedido da sua lista de arquivos |
-| Trakt e Simkl | O que você termina de ver, no perfil conectado |
-| MDBList | O código do título aberto |
+| Trakt e Simkl | O que você está assistindo, até que ponto, o que termina de ver e as notas que dá, no perfil conectado, e o pedido do que ficou pela metade e das suas listas. O Trakt recebe também o título cujos comentários você abre |
+| MDBList | O código do título aberto e, se você escolher, o pedido do que ficou pela metade e da sua lista |
 | TMDB (`api.themoviedb.org`) | Os filtros das pastas de coleções |
 
 Esses serviços também veem o endereço IP da sua rede.
@@ -39,7 +42,7 @@ Esses serviços também veem o endereço IP da sua rede.
 - Saia da conta antes de emprestar ou vender a TV, ou de instalar outro app no lugar do Varanda.
 - A página para adicionar addons pelo celular só existe enquanto a tela Addons está aberta, funciona só na rede local, pede o código da TV e só adiciona depois que alguém confirma na tela. O envio pela rede local não é criptografado.
 - A tela Serviços atende o celular e o Varanda Servidor do mesmo jeito: só enquanto está aberta e depois de alguém confirmar na TV. A pergunta mostra o endereço do aparelho, e a permissão vale só para ele.
-- Antes de pedir a senha do Jellyfin, a TV mostra o endereço do servidor que vai recebê-la.
+- Antes de pedir a senha do Jellyfin ou do Emby, a TV mostra o endereço do servidor que vai recebê-la.
 - O Varanda Servidor só aceita a TV no endereço em que ela foi conectada. Outro aparelho que copie a chave não consegue usá-la.
 - A tela Torrents recebe o endereço e a chave do Varanda Servidor do mesmo jeito: só enquanto está aberta e com confirmação na TV.
 - **Nada disso é criptografado na sua rede.** Quem consegue escutar o Wi-Fi da casa pode ler as chaves e senhas enviadas pelo celular ou pelo Varanda Servidor, a chave que liga a TV a ele e o vídeo do torrent. Configure os serviços em uma rede em que você confia, não em um Wi-Fi público.

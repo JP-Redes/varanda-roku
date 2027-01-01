@@ -23,6 +23,27 @@ function startTask(action as string, params as object, onResult as string) as ob
     return task
 end function
 
+' O vídeo que a Task "prepare" deixou pronto, no formato do nó Video.
+function playable(result as object, given as dynamic) as object
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = result.url
+    content.streamFormat = result.format
+    if hasPrefix(result.url, "https://") then
+        content.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
+    end if
+    headers = []
+    for each list in [given, result.headers]
+        if list <> invalid then
+            for each name in list
+                headers.push(name + ":" + toText(list[name]))
+            end for
+        end if
+    end for
+    ' Mesmo vazia: sem o campo, a Roku repete os cabeçalhos do vídeo anterior.
+    content.HttpHeaders = headers
+    return content
+end function
+
 sub showDialog(title as string, message as string, buttons = ["OK"] as object, onButton = "closeDialog" as string)
     dialog = CreateObject("roSGNode", "StandardMessageDialog")
     dialog.title = title
@@ -39,8 +60,12 @@ end sub
 
 ' Teclado de PIN; o retorno lê scene.dialog.pin quando o botão 0 é escolhido.
 sub askPin(name as string, onButton as string)
+    pinDialog(txt("PIN de ") + plainText(name), onButton)
+end sub
+
+sub pinDialog(title as string, onButton as string)
     dialog = CreateObject("roSGNode", "StandardPinPadDialog")
-    dialog.title = txt("PIN de ") + plainText(name)
+    dialog.title = title
     dialog.buttons = [txt("Entrar"), txt("Cancelar")]
     dialog.observeField("buttonSelected", onButton)
     m.top.getScene().dialog = dialog
@@ -59,6 +84,11 @@ function listNode(title as string, detail = "" as string, extra = {} as object) 
     fields.append(extra)
     node.addFields(fields)
     return node
+end function
+
+' Ícone dos itens de Ajustes, no mesmo quadro dos serviços (tools/make_service_icons.py).
+function glyph(name as string) as string
+    return "pkg:/images/it_" + name + ".png"
 end function
 
 ' Filtro com a largura do próprio texto, para fileiras com variableWidthItems.
@@ -106,7 +136,39 @@ sub fitRows(list as object, flat as object)
         if item.section <> "" then heights.push(list.itemSize[1] + 51) else heights.push(list.itemSize[1])
     end for
     list.rowHeights = heights
+    ' A Roku corta a lista na altura das primeiras linhas: mais abaixo, com mais títulos à vista, a última sairia pela metade.
+    width = list.itemSize[0]
+    y = list.translation[1]
+    fades = width = 1080
+    tall = windowHeight(heights, list.numRows, list.itemSpacing[1])
+    if fades then tall = 1080 - y
+    list.itemClippingRect = [0, 0, width, tall]
+    if not fades then return
+    ' Nas telas inteiras, a linha que vem depois some aos poucos na borda da TV.
+    if m.fade = invalid then
+        m.fade = CreateObject("roSGNode", "Poster")
+        m.fade.uri = "pkg:/images/sombra.png"
+        m.fade.width = width
+        m.fade.height = 84
+        m.fade.blendColor = corBase()
+        m.fade.translation = [list.translation[0], 996]
+        m.top.appendChild(m.fade)
+    end if
+    m.fade.visible = heights.count() > list.numRows
 end sub
+
+' A maior altura que "rows" linhas seguidas ocupam.
+function windowHeight(heights as object, rows as integer, gap as float) as float
+    best = 0
+    for i = 0 to heights.count() - 1
+        total = 0
+        for j = i to i + rows - 1
+            if j < heights.count() then total = total + heights[j] + gap
+        end for
+        if total > best then best = total
+    end for
+    return best
+end function
 
 function itemsOf(list as object) as object
     return list.content.getChildren(-1, 0)
@@ -339,13 +401,7 @@ function failText(count as integer) as string
 end function
 
 function formatDate(iso as string) as string
-    if Len(iso) < 10 then return iso
-    if appLanguage() = "en" then
-        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-        at = toInt(Mid(iso, 6, 2)) - 1
-        if at >= 0 and at < 12 then return months[at] + " " + toInt(Mid(iso, 9, 2)).toStr() + ", " + Left(iso, 4)
-    end if
-    return Mid(iso, 9, 2) + "/" + Mid(iso, 6, 2) + "/" + Left(iso, 4)
+    return dateIn(iso, appLanguage())
 end function
 
 ' ---- Guia de Áudio ----

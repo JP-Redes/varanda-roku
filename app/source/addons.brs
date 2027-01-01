@@ -290,7 +290,7 @@ function fitsGenre(meta as dynamic, genre as string) as boolean
 end function
 
 function typeLabel(kind as string) as string
-    labels = { movie: "Filmes", series: "Séries", channel: "Canais", tv: "TV ao vivo", anime: "Anime" }
+    labels = { movie: "Filmes", series: "Séries", channel: "Canais", tv: "TV ao vivo", anime: "Anime", collection: "Coleções" }
     if labels[LCase(kind)] <> invalid then return txt(labels[LCase(kind)])
     return kind
 end function
@@ -373,7 +373,21 @@ end function
 
 ' O nome da fonte diz que há áudio no idioma do app.
 function speaksOwn(text as string) as boolean
-    return CreateObject("roRegex", "dublad|\bdub\b|\bdual\b|pt-?br|portugu[eê]s|\bpor\b|\bbr\b|nacional", "").IsMatch(text)
+    words = {
+        pt: "dublad|\bdub\b|\bdual\b|pt-?br|portugu[eê]s|\bpor\b|\bbr\b|nacional", en: "english|\beng?\b", es: "latino|castellano|espa[nñ]ol|spanish|\bspa\b|\besp\b"
+        fr: "french|fran[cç]ais|\bvff?\b|\bvfq\b|\bvf2\b", de: "german|deutsch|\bger\b", it: "italian|\bita\b", nl: "dutch|nederlands|\bnld?\b"
+        pl: "polish|polski|lektor|dubbing|\bpl(dub)?\b", ro: "romanian|rom[aâ]n|dublat|\brum?\b|\bro\b", cs: "czech|[cč]esk|dabing|\bcze?\b", hu: "hungarian|magyar|szinkron|\bhun?\b"
+    }
+    return CreateObject("roRegex", words[appLanguage()], "").IsMatch(text)
+end function
+
+' O formato pelo fim do endereço; "" quando ele não diz.
+function formatFromName(name as string) as string
+    path = LCase(splitQuery(name).path)
+    for each pair in [["m3u8", "hls"], ["mpd", "dash"], ["mkv", "mkv"], ["webm", "mkv"], ["mp4", "mp4"], ["m4v", "mp4"], ["mov", "mp4"], ["ism/manifest", "ism"]]
+        if Right(path, Len(pair[0])) = pair[0] then return pair[1]
+    end for
+    return ""
 end function
 
 ' A melhor fonte sem aviso; invalid se todas têm. No empate vale a ordem dos addons.

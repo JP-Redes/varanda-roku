@@ -42,12 +42,16 @@ As telas usam dados de demonstração: filmes abertos da Blender Foundation e ca
 
 **Assistir**
 - **Início, Filmes, Séries e Explorar**, com filtro por tipo, catálogo e gênero.
-- **Continuar assistindo**, com o tempo que falta em cada título.
+- **Início do seu jeito**: escolha quais fileiras aparecem e em que ordem.
+- **Continuar assistindo**, com o tempo que falta em cada título e o próximo episódio das séries. Pode trazer também o que ficou pela metade no Trakt, no Simkl ou no MDBList.
 - **Assistir junto**: uma sala com código, cada um na sua TV e no mesmo ponto do vídeo.
 - **Troca de episódio dentro do player** e próximo episódio automático.
-- **Pular abertura, resumo e créditos**, quando a comunidade já marcou os tempos.
+- **Pular abertura, resumo e créditos**, pelo botão ou sozinho, quando a comunidade já marcou os tempos.
+- **Áudio e legendas preferidos**, com tamanho, cor, fundo e altura da legenda, e busca no OpenSubtitles.
 - **Escolha da fonte manual ou automática**, por qualidade e áudio. Se uma falha, o app tenta outra.
-- **Elenco, títulos parecidos e trailer** na página do título. O trailer abre no app do YouTube da TV.
+- **Buscas recentes** de cada perfil, guardadas só na TV.
+- **Elenco, títulos parecidos, comentários do Trakt e trailer** na página do título. O trailer toca no próprio app quando há o arquivo dele; senão, abre no YouTube.
+- **Classificação indicativa e avisos** no começo do vídeo, e **proteção contra spoilers** nos episódios não vistos.
 
 **Conta**
 - **Perfis da conta Nuvio**, com avatares e PIN. Dá para criar e editar na TV.
@@ -55,14 +59,15 @@ As telas usam dados de demonstração: filmes abertos da Blender Foundation e ca
 - **Login por QR code**: a senha nunca é digitada na TV.
 
 **Serviços opcionais** ([como conectar](https://github.com/JP-Redes/varanda-roku/wiki/Serviços))
-- **TV ao vivo** por lista M3U, Xtream ou addons com canais, com guia de programação, busca e favoritos.
-- **Jellyfin**, junto com os addons.
+- **TV ao vivo** por lista M3U, Xtream ou addons com canais, com guia de programação, busca, favoritos, prévia do canal, PIN para canais adultos e ordem e nomes do seu jeito.
+- **Jellyfin, Emby e Plex**, junto com os addons.
 - **Real-Debrid, TorBox e Premiumize**: abrem torrents e mostram os vídeos já salvos na sua conta.
-- **Trakt e Simkl**, para o histórico, e **notas do MDBList**.
+- **Trakt e Simkl**, para o histórico, o que você está assistindo e as suas notas, e **notas do MDBList**.
 - **Torrents sem assinatura**, pelo Varanda Servidor, em um computador ou celular Android da casa.
 
 **App**
-- **Português, inglês e espanhol**, na TV, no Windows e no Android.
+- **11 idiomas na TV**: português, inglês, espanhol, alemão, francês, italiano, holandês, polonês, romeno, tcheco e húngaro. O Varanda Servidor tem português, inglês e espanhol.
+- **Cor de destaque** e **modo ambiente**, com imagens dos títulos quando ninguém usa a TV.
 - **Configuração pelo celular ou computador**, sem digitar no controle.
 - **Aviso de versão nova**, com as notas e um QR code.
 
@@ -118,6 +123,7 @@ Funcionou em outro modelo? Conte em uma [issue](https://github.com/JP-Redes/vara
 - **Apagar perfil e criar PIN**, só pelo app da Nuvio.
 - **Addons instalados na TV** não são enviados para a conta.
 - **Pular abertura** só aparece nos títulos com tempos no IntroDB ou, em animes, no AniSkip.
+- **Trailers que só existem no YouTube** abrem no app dele, que precisa estar instalado na TV.
 - **A atualização é manual**: a Roku não deixa o app instalar a si mesmo.
 - **Assistir junto** recebe pausas e saltos dos outros com até 3 segundos de atraso.
 - **Trakt, Simkl, MDBList e TMDB** pedem uma chave gratuita que você cria na sua conta.
@@ -148,6 +154,9 @@ A estrutura e as regras do código estão em [Arquitetura](https://github.com/JP
 - **BossxBruto**, da comunidade no Discord: sugeriu os canais dos addons na TV ao vivo. Também testou o app na Philco P58CRA.
 - Ícones dos serviços: [Simple Icons](https://simpleicons.org) (CC0), [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) (Apache 2.0) e o site do TorBox. As marcas são de seus donos e só identificam cada serviço.
 - [AniSkip](https://aniskip.com): tempos de abertura dos animes, marcados pela comunidade.
+- [OpenSubtitles](https://www.opensubtitles.org): legendas enviadas pela comunidade, pelo addon público do Stremio.
+- [Tiffara](https://tiffara.com): classificação indicativa e avisos de conteúdo.
+- [NuvioTVSmart-Roku](https://github.com/Esmequiinn/NuvioTVSmart-Roku), [NuvioTvRoku](https://github.com/Facund3s/NuvioTvRoku) e [NuvioTV-Roku](https://github.com/barrospxpb/NuvioTV-Roku): outros clientes para Roku, de onde vieram ideias de recursos. O código do Varanda é próprio.
 - [Figtree](https://github.com/erikdkennedy/figtree), de Erik Kennedy: fonte dos textos, sob a licença OFL.
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts): fonte do nome e dos títulos do Varanda Servidor, sob a licença OFL.
 - Imagens das telas, reduzidas e cortadas de filmes da [Blender Foundation](https://studio.blender.org/films/): *Elephants Dream* ([CC BY 2.5](https://creativecommons.org/licenses/by/2.5/)); *Big Buck Bunny*, *Sintel*, *Tears of Steel* e *Caminandes: Llamigos* ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)); *Cosmos Laundromat* ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)); *Spring*, *Coffee Run*, *Sprite Fright* e *Wing It!* ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

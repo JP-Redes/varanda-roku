@@ -59,11 +59,13 @@ end function
 
 ' ---- XMLTV ----
 
-' O endereço informado pela pessoa e os que as listas anunciam.
+' Os endereços informados pela pessoa, até dois, e os que as listas anunciam.
 function guideSources() as object
     sources = []
-    own = toText(storeRead("iptvGuide", ""))
-    if own <> "" then sources.push(own)
+    for each key in ["iptvGuide", "iptvGuide2"]
+        own = toText(storeRead(key, ""))
+        if own <> "" then sources.push(own)
+    end for
     for each url in iptvLists()
         for each address in listGuides(url)
             known = false
@@ -78,6 +80,17 @@ end function
 
 ' Os guias que uma lista anuncia ficam também à parte: reler 5000 canais a cada consulta atrasaria "No ar".
 function listGuides(url as string) as object
+    list = announcedGuides(url)
+    ' O painel Xtream tem o arquivo mesmo quando não o anuncia, e nele há canais sem resposta na consulta um a um.
+    if list.count() = 0 and xtreamOf(url) <> invalid then list = [panelGuide(xtreamOf(url))]
+    return list
+end function
+
+function panelGuide(panel as object) as string
+    return panel.base + "/xmltv.php?username=" + panel.user.EncodeUriComponent() + "&password=" + panel.pass.EncodeUriComponent()
+end function
+
+function announcedGuides(url as string) as object
     saved = cacheRead("guides1|" + url)
     if saved <> invalid then return asList(saved.value)
     saved = cacheRead(channelsKey(url))
@@ -131,14 +144,18 @@ function downloadGuide(url as string, wanted as object) as integer
     path = freshPath("cachefs:/guia_")
     files = CreateObject("roFileSystem")
     addresses = [url]
-    ' A Roku não abre .gz; quem publica assim quase sempre publica também sem compactar.
+    ' Quem publica .gz quase sempre publica também sem compactar, que é mais simples para a TV.
     if LCase(Right(splitQuery(url).path, 3)) = ".gz" then
         parts = splitQuery(url)
         addresses = [Left(parts.path, Len(parts.path) - 3) + parts.query, url]
     end if
     total = -1
+    ' O guia que a pessoa não pediu não pode ocupar a TV com um arquivo enorme.
+    limit = 300000000
+    if Instr(1, url, "/xmltv.php?") > 0 and url <> toText(storeRead("iptvGuide", "")) and url <> toText(storeRead("iptvGuide2", "")) then limit = 80000000
     for each address in addresses
-        if total < 0 and downloadTo(address, path, 90000, 300000000) then
+        if total < 0 and downloadTo(address, path, 90000, limit) then
+            if isGzip(path) then unpack(path)
             state = newGuide(wanted, nowSeconds())
             readGuide(path, state)
             if state.valid then
@@ -149,6 +166,99 @@ function downloadGuide(url as string, wanted as object) as integer
         files.Delete(path)
     end for
     return total
+end function
+
+function isGzip(path as string) as boolean
+    bytes = CreateObject("roByteArray")
+    bytes.ReadFile(path, 0, 2)
+    return bytes.count() = 2 and bytes[0] = 31 and bytes[1] = 139
+end function
+
+' Troca o arquivo .gz pelo conteúdo dele. A Roku não tem como abrir um .gz do disco, mas abre as respostas da rede que
+' chegam compactadas: o app serve o arquivo para si mesmo, em 127.0.0.1, e baixa de volta já aberto.
+' Ideia vista no NuvioTVSmart-Roku, de Esmequiinn (GPL-3.0); o código é nosso.
+sub unpack(path as string)
+    port = CreateObject("roMessagePort")
+    server = invalid
+    number = 0
+    for i = 1 to 5
+        if server = invalid then
+            number = 20000 + Rnd(20000)
+            server = localServer(number, port)
+        end if
+    end for
+    if server = invalid then return
+    opened = path + "_aberto"
+    ' O caminho sorteado impede que outro aparelho da rede receba o arquivo no lugar do app.
+    secret = "/" + CreateObject("roDeviceInfo").GetRandomUUID()
+    transfer = newTransfer("http://127.0.0.1:" + number.toStr() + secret, port)
+    transfer.AsyncGetToFile(opened)
+    clock = CreateObject("roTimespan")
+    ok = false
+    while clock.TotalSeconds() < 60
+        event = wait(1000, port)
+        if type(event) = "roUrlEvent" then
+            ok = event.GetResponseCode() = 200
+            exit while
+        else if type(event) = "roSocketEvent" and event.getSocketID() = server.GetID() and server.IsReadable() then
+            client = server.Accept()
+            if client <> invalid then
+                if Instr(1, client.ReceiveStr(2048), "GET " + secret + " ") = 1 then sendPacked(client, path)
+                client.Close()
+            end if
+        end if
+    end while
+    transfer.AsyncCancel()
+    server.Close()
+    files = CreateObject("roFileSystem")
+    if ok then
+        files.Delete(path)
+        files.Rename(opened, path)
+    end if
+    files.Delete(opened)
+end sub
+
+function localServer(number as integer, port as object) as dynamic
+    server = CreateObject("roStreamSocket")
+    address = CreateObject("roSocketAddress")
+    address.SetAddress("127.0.0.1:" + number.toStr())
+    server.SetMessagePort(port)
+    server.SetAddress(address)
+    server.NotifyReadable(true)
+    server.Listen(2)
+    if server.eOK() then return server
+    server.Close()
+    return invalid
+end function
+
+sub sendPacked(client as object, path as string)
+    total = CreateObject("roFileSystem").Stat(path).size
+    crlf = Chr(13) + Chr(10)
+    client.SendStr("HTTP/1.1 200 OK" + crlf + "Content-Type: text/xml" + crlf + "Content-Encoding: gzip" + crlf + "Content-Length: " + total.toStr() + crlf + "Connection: close" + crlf + crlf)
+    at = 0
+    while at < total
+        bytes = CreateObject("roByteArray")
+        bytes.ReadFile(path, at, 65536)
+        if bytes.count() = 0 or not sendAll(client, bytes) then return
+        at = at + bytes.count()
+    end while
+end sub
+
+function sendAll(client as object, bytes as object) as boolean
+    sent = 0
+    tries = 0
+    while sent < bytes.count()
+        count = client.Send(bytes, sent, bytes.count() - sent)
+        if count > 0 then
+            sent = sent + count
+            tries = 0
+        else
+            tries = tries + 1
+            if tries > 250 then return false
+            sleep(20)
+        end if
+    end while
+    return true
 end function
 
 function newGuide(wanted as object, now as integer) as object

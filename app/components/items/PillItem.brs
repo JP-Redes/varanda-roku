@@ -1,8 +1,9 @@
 sub init()
-    for each id in ["back", "glow", "name", "icon"]
+    for each id in ["back", "glow", "name", "icon", "note"]
         m[id] = m.top.findNode(id)
     end for
     m.name.font = sharedFont("strong", 30)
+    m.note.font = sharedFont("strong", 27)
 end sub
 
 sub onSize()
@@ -21,6 +22,16 @@ sub placeName()
     if item = invalid then return
     m.name.horizAlign = "center"
     m.name.translation = [24, 0]
+    m.note.visible = item.hasField("note") and item.note <> ""
+    if m.note.visible then
+        ' A temporada com o episódio que a pessoa está vendo, ou o último visto.
+        m.note.text = item.note
+        m.note.height = m.top.height
+        m.name.width = 0
+        m.name.horizAlign = "left"
+        m.note.translation = [24 + m.name.boundingRect().width + 18, 0]
+        return
+    end if
     if item.thumb = "" then return
     m.name.width = 0
     wide = m.name.boundingRect().width + 3
@@ -35,13 +46,6 @@ end sub
 sub onContent()
     if m.top.itemContent = invalid then return
     onSize()
-    ' Filtro (dim) é uma pílula; botão tem os cantos dos cartões.
-    shape = "pkg:/images/cartao.9.png"
-    if m.top.itemContent.dim then shape = "pkg:/images/pilula.9.png"
-    if m.back.uri <> shape then
-        m.back.uri = shape
-        m.glow.uri = shape
-    end if
     m.name.text = m.top.itemContent.title
     m.icon.uri = m.top.itemContent.thumb
     placeName()
@@ -53,7 +57,10 @@ sub onFocus()
     if item = invalid then return
     level = focusLevel()
     m.glow.opacity = level
+    m.glow.blendColor = corFoco()
     chosen = m.top.focusPercent > 0.5
+    m.note.color = corLuz()
+    if level > 0.5 then m.note.color = corTinta()
     ' Fundo quase opaco: o texto não depende da imagem que está atrás.
     m.back.visible = item.kind <> "quiet"
     m.back.opacity = 0.92

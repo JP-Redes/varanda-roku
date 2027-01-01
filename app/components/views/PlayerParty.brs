@@ -10,9 +10,6 @@ sub startPartySync()
     m.partyTimer.duration = 0.5
     m.partyTimer.repeat = true
     m.partyTimer.observeField("fire", "onPartyTick")
-    m.partyNoteTime = m.top.createChild("Timer")
-    m.partyNoteTime.duration = 4
-    m.partyNoteTime.observeField("fire", "hidePartyNote")
     if m.global.partyTask <> invalid then watchParty()
 end sub
 
@@ -32,9 +29,9 @@ sub onParty()
         m.partyOwn = invalid
         m.partyMark = ""
         m.partyStatus = ""
-        m.video.notificationInterval = 1
+        tuneClock()
     else
-        m.video.notificationInterval = 0.5
+        tuneClock()
         m.partyLine.text = txt("Sala ") + showCode(m.party.code) + "     " + peopleText(m.party)
         m.partyTimer.control = "start"
     end if
@@ -61,6 +58,12 @@ sub partyNote(text as string)
     if m.drawerOpen then m.partyNote.translation = [456, 210]
     announce(text)
     glide(m.partyNote, "opacity", m.partyNote.opacity, 1.0, 0.25)
+    ' O aviso também serve a um canal ao vivo, que não tem sala.
+    if m.partyNoteTime = invalid then
+        m.partyNoteTime = m.top.createChild("Timer")
+        m.partyNoteTime.duration = 4
+        m.partyNoteTime.observeField("fire", "hidePartyNote")
+    end if
     m.partyNoteTime.control = "stop"
     m.partyNoteTime.control = "start"
 end sub

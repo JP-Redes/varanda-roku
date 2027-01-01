@@ -57,7 +57,7 @@ sub paint()
         button.getChild(0).blendColor = corPainel()
         button.getChild(1).color = corClara()
         if focused then
-            button.getChild(0).blendColor = corClara()
+            button.getChild(0).blendColor = corFoco()
             button.getChild(1).color = corTinta()
             if m.top.active then announce(button.getChild(1).text)
         end if

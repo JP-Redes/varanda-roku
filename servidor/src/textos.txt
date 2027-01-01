@@ -164,31 +164,45 @@ Nesse computador, abra localhost:8096 no navegador, crie seu usuário e escolha 
 Digite aqui o IP desse computador e envie.¦Type that computer's IP here and send it.¦Escribe aquí la IP de esa computadora y envíala.
 Vai aparecer um código. No Jellyfin, clique na sua foto, abra Conexão rápida e digite o código.¦A code will show up. In Jellyfin, click your picture, open Quick Connect and type the code.¦Aparecerá un código. En Jellyfin, haz clic en tu foto, abre Conexión rápida y escribe el código.
 Baixar o Jellyfin¦Download Jellyfin¦Descargar Jellyfin
+Emby¦Emby¦Emby
+Faz o mesmo que o Jellyfin, para quem já usa o Emby.¦Does the same as Jellyfin, for people who already use Emby.¦Hace lo mismo que Jellyfin, para quien ya usa Emby.
+Deixe o servidor Emby ligado, na mesma rede da TV.¦Keep the Emby server on, on the same network as the TV.¦Deja el servidor Emby encendido, en la misma red que la TV.
+Digite aqui o endereço dele e envie.¦Type its address here and send it.¦Escribe aquí su dirección y envíala.
+Na TV, digite o seu usuário e a sua senha do Emby.¦On the TV, type your Emby username and password.¦En la TV, escribe tu usuario y tu contraseña de Emby.
+Baixar o Emby¦Download Emby¦Descargar Emby
+Plex¦Plex¦Plex
+Faz o mesmo que o Jellyfin, para quem já usa o Plex.¦Does the same as Jellyfin, for people who already use Plex.¦Hace lo mismo que Jellyfin, para quien ya usa Plex.
+Deixe o servidor Plex ligado.¦Keep the Plex server on.¦Deja el servidor Plex encendido.
+Abra a página, entre na sua conta e digite o código.¦Open the page, sign in to your account and type the code.¦Abre la página, entra en tu cuenta y escribe el código.
+Baixar o Plex¦Download Plex¦Descargar Plex
 Endereço do servidor¦Server address¦Dirección del servidor
 192.168.0.10:8096¦192.168.0.10:8096¦192.168.0.10:8096
 TV ao vivo¦Live TV¦TV en vivo
 Canais do seu provedor ou de uma lista M3U, com guia de programação, busca e favoritos.¦Channels from your provider or an M3U list, with a program guide, search and favorites.¦Canales de tu proveedor o de una lista M3U, con guía de programación, búsqueda y favoritos.
-Tem servidor, usuário e senha (Xtream)? Escreva os três aqui, separados por espaço.¦Do you have a server, username and password (Xtream)? Type all three here, separated by spaces.¦¿Tienes servidor, usuario y contraseña (Xtream)? Escribe los tres aquí, separados por espacios.
-Tem uma lista M3U, ou quer usar uma pública? Cole o endereço dela.¦Do you have an M3U list, or want to use a public one? Paste its address.¦¿Tienes una lista M3U, o quieres usar una pública? Pega su dirección.
+Recebeu servidor, usuário e senha (Xtream)? Escolha essa opção e preencha cada um na sua caixa.¦Did you get a server, username and password (Xtream)? Pick that option and fill in each one in its own box.¦¿Recibiste servidor, usuario y contraseña (Xtream)? Elige esa opción y completa cada uno en su casilla.
+Tem um link de lista M3U, ou quer usar uma pública? Escolha Link da lista M3U e cole o link.¦Do you have an M3U list link, or want to use a public one? Pick M3U list link and paste it.¦¿Tienes un enlace de lista M3U, o quieres usar una pública? Elige Enlace de la lista M3U y pega el enlace.
 Envie. Cabem até 5.¦Send it. Up to 5 fit.¦Envíala. Caben hasta 5.
 Ver listas públicas¦See public lists¦Ver listas públicas
-Lista ou servidor, usuário e senha¦List, or server, username and password¦Lista o servidor, usuario y contraseña
-http://servidor:8080 usuario senha¦http://server:8080 username password¦http://servidor:8080 usuario contraseña
+Link da lista M3U¦M3U list link¦Enlace de la lista M3U
+Servidor, usuário e senha¦Server, username and password¦Servidor, usuario y contraseña
+https://…/lista.m3u¦https://…/list.m3u¦https://…/lista.m3u
+http://servidor:8080¦http://server:8080¦http://servidor:8080
+Usuário¦Username¦Usuario
+o que o provedor deu¦the one from your provider¦el que te dio el proveedor
+Senha¦Password¦Contraseña
+a que o provedor deu¦the one you got from your provider¦la que te dio el proveedor
+Preencha todos os campos antes de enviar.¦Fill in every field before sending.¦Completa todos los campos antes de enviar.
 Só se os canais ficarem sem a programação. Normalmente ela vem com a lista.¦Only if the channels have no schedule. It normally comes with the list.¦Solo si los canales quedan sin programación. Normalmente viene con la lista.
 Conecte antes a TV ao vivo.¦Connect live TV first.¦Conecta antes la TV en vivo.
-Consiga com o seu provedor o endereço do guia XMLTV. Arquivos .gz não abrem na Roku.¦Get the XMLTV guide address from your provider. Files ending in .gz don't open on Roku.¦Consigue con tu proveedor la dirección de la guía XMLTV. Los archivos .gz no se abren en Roku.
+Consiga com o seu provedor o endereço do guia XMLTV. Arquivos .xml.gz também servem.¦Get the XMLTV guide address from your provider. Files ending in .xml.gz also work.¦Consigue con tu proveedor la dirección de la guía XMLTV. Los archivos .xml.gz también sirven.
 Sobre o XMLTV¦About XMLTV¦Sobre XMLTV
 Endereço do guia¦Guide address¦Dirección de la guía
 https://…/guia.xml¦https://…/guide.xml¦https://…/guia.xml
 Trakt¦Trakt¦Trakt
 Guarda o histórico do que você termina de ver e mostra sua lista no Início. Vale para o perfil que está aberto na TV.¦Keeps the history of what you finish watching and shows your list on Home. Applies to the profile open on the TV.¦Guarda el historial de lo que terminas de ver y muestra tu lista en Inicio. Vale para el perfil abierto en la TV.
 Crie sua conta em trakt.tv e abra a página de criar aplicativo, no botão abaixo.¦Create your account at trakt.tv and open the page for creating an app, with the button below.¦Crea tu cuenta en trakt.tv y abre la página para crear una aplicación, con el botón de abajo.
-Dê um nome qualquer, escreva urn:ietf:wg:oauth:2.0:oob em Redirect uri e salve.¦Give it any name, type urn:ietf:wg:oauth:2.0:oob in Redirect uri and save.¦Ponle cualquier nombre, escribe urn:ietf:wg:oauth:2.0:oob en Redirect uri y guarda.
-Cole aqui o Client ID e o Client Secret, nessa ordem, separados por espaço, e envie.¦Paste the Client ID and the Client Secret here, in that order, separated by a space, and send.¦Pega aquí el Client ID y el Client Secret, en ese orden, separados por un espacio, y envía.
 Vai aparecer um código. Abra a página, confira o código e aprove.¦A code will show up. Open the page, check the code and approve.¦Aparecerá un código. Abre la página, revisa el código y aprueba.
 Criar aplicativo¦Create an app¦Crear aplicación
-Client ID e Client Secret¦Client ID and Client Secret¦Client ID y Client Secret
-os dois, com espaço¦both, with a space¦los dos, con espacio
 Simkl¦Simkl¦Simkl
 Guarda o histórico do que você termina de ver. Vale para o perfil que está aberto na TV.¦Keeps the history of what you finish watching. Applies to the profile open on the TV.¦Guarda el historial de lo que terminas de ver. Vale para el perfil abierto en la TV.
 Crie sua conta em simkl.com e abra a página de criar aplicativo, no botão abaixo.¦Create your account at simkl.com and open the page for creating an app, with the button below.¦Crea tu cuenta en simkl.com y abre la página para crear una aplicación, con el botón de abajo.

@@ -17,6 +17,7 @@
         <Poster id="back" uri="pkg:/images/cartao.9.png" />
         <Poster id="glow" uri="pkg:/images/cartao.9.png" blendColor="0xFFFFFFFF" opacity="0" />
         <Label id="name" translation="[24,0]" width="0" color="0xFFFFFFFF" horizAlign="center" vertAlign="center" />
+        <Label id="note" vertAlign="center" visible="false" />
         <Poster id="icon" width="36" height="36" />
     </children>
 </component>

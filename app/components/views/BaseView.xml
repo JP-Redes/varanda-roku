@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/source/util.brs" />
     <script type="text/brightscript" uri="pkg:/source/addons.brs" />
     <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/prefs.brs" />
     <script type="text/brightscript" uri="pkg:/source/look.brs" />
     <script type="text/brightscript" uri="BaseView.brs" />
 </component>

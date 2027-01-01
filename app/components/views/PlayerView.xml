@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="PlayerView" extends="BaseView">
     <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="pkg:/source/live.brs" />
     <script type="text/brightscript" uri="pkg:/source/party.brs" />
     <script type="text/brightscript" uri="PlayerParty.brs" />
+    <script type="text/brightscript" uri="PlayerExtras.brs" />
     <script type="text/brightscript" uri="PlayerView.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x000000FF" />
         <Video id="video" width="1920" height="1080" notificationInterval="1" enableUI="false" />
+        <Group id="caption" visible="false" />
         <Group id="controls" opacity="0">
             <Poster id="veil" uri="pkg:/images/shade_player.png" width="1920" height="1080" blendColor="0x000000FF" />
             <Label id="title" translation="[96,54]" width="1500" color="0xFFFFFFFF" height="78" vertAlign="bottom"><Font role="font" uri="pkg:/fonts/display.ttf" size="54" /></Label>
@@ -25,6 +28,11 @@
         <Group id="partyNote" translation="[1104,150]" opacity="0">
             <Poster uri="pkg:/images/cartao.9.png" width="720" height="84" blendColor="0x2D2F34FF" />
             <Label id="partyText" translation="[30,0]" width="660" height="84" color="0xFFFFFFFF" vertAlign="center" />
+        </Group>
+        <Group id="advice" translation="[96,204]" opacity="0">
+            <Poster id="adviceBack" uri="pkg:/images/cartao.9.png" width="600" height="72" blendColor="0x0C0D10CC" />
+            <Label id="adviceAge" translation="[24,0]" width="0" height="72" color="0xFFFFFFFF" vertAlign="center"><Font role="font" uri="pkg:/fonts/display.ttf" size="36" /></Label>
+            <Label id="adviceWhy" translation="[24,0]" width="0" height="72" color="0xFFFFFFD9" vertAlign="center"><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
         </Group>
         <Group id="skip" translation="[1488,660]" opacity="0">
             <Poster id="skipBack" uri="pkg:/images/cartao.9.png" width="336" height="84" />
@@ -48,6 +56,12 @@
             <Label id="seasonName" translation="[60,141]" width="744" color="0xFFFFFFB3" ><Font role="font" uri="pkg:/fonts/strong.ttf" size="30" /></Label>
             <Label id="drawerTip" translation="[504,141]" width="300" color="0xFFFFFFB3" horizAlign="right" text="Voltar fecha"><Font role="font" uri="pkg:/fonts/text.ttf" size="27" /></Label>
             <MarkupList id="episodeList" translation="[48,210]" itemComponentName="EpisodeRow" itemSize="[768,146]" itemSpacing="[0,12]" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+        </Group>
+        <Group id="afterBox" visible="false">
+            <Rectangle width="1920" height="1080" color="0x0C0D10FF" />
+            <Label id="afterTitle" translation="[96,54]" width="1728" color="0xFFFFFFFF" text="Para ver em seguida"><Font role="font" uri="pkg:/fonts/display.ttf" size="75" /></Label>
+            <Label translation="[96,156]" width="1728" color="0xFFFFFFB3" text="Voltar sai do player."><Font role="font" uri="pkg:/fonts/text.ttf" size="30" /></Label>
+            <MarkupGrid id="after" translation="[85,228]" itemComponentName="PosterItem" numColumns="6" numRows="2" itemSize="[288,400]" itemSpacing="[0,0]" drawFocusFeedback="false" />
         </Group>
         <Carregando id="loader" visible="false" />
         <Timer id="hideTimer" duration="4" />

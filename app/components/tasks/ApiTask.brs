@@ -30,16 +30,30 @@ sub dispatch()
         runDetail(withImdb(params.meta))
     else if action = "more" then
         runMore(params)
+    else if action = "similar" then
+        runSimilar(params.meta)
     else if action = "person" then
         m.top.result = { shown: runPerson(params.name) }
     else if action = "explore" then
         m.top.result = { list: loadManifests() }
     else if action = "trailer" then
         m.top.result = { ok: openTrailer(params.id) }
+    else if action = "findTrailer" then
+        m.top.result = findTrailer(params.meta, params.clip)
+    else if action = "titleTrailer" then
+        m.top.result = titleTrailer(params.meta)
+    else if action = "comments" then
+        m.top.result = fetchComments(params.meta)
+    else if action = "homeRows" then
+        m.top.result = homeChoices()
     else if action = "blur" then
         m.top.result = blurImage(params.uri)
     else if action = "subtitles" then
         m.top.result = { list: fetchSubtitles(params.type, params.id, invalid, 7000) }
+    else if action = "cues" then
+        m.top.result = { cues: fetchCues(params.url) }
+    else if action = "advice" then
+        m.top.result = fetchAdvice(params.id, toText(params.age))
     else if action = "segments" then
         m.top.result = fetchSegments(params)
     else if action = "update" then
@@ -65,18 +79,24 @@ sub dispatch()
         m.top.result = savedItems()
     else if action = "savedFiles" then
         m.top.result = savedFiles(params.item)
-    else if action = "jellyfinStart" then
-        m.top.result = startJellyfin(params.address)
-    else if action = "jellyfinPoll" then
-        m.top.result = { status: pollJellyfin(params) }
-    else if action = "jellyfinLogin" then
+    else if action = "serverStart" then
+        m.top.result = startServer(params.kind, toText(params.address))
+    else if action = "serverPoll" then
+        m.top.result = { status: pollServer(params) }
+    else if action = "serverLogin" then
         m.top.result = { status: loginJellyfin(params, params.user, params.password) }
-    else if action = "jellyfinCheck" then
-        m.top.result = { state: jellyfinState(jellyfinAccount()) }
-    else if action = "jellyfinLeave" then
-        leaveJellyfin()
-    else if action = "jellyfinReport" then
-        reportJellyfin(params)
+    else if action = "serverCheck" then
+        m.top.result = { state: serverState(serverAccount(params.kind)) }
+    else if action = "serverLeave" then
+        leaveServer(params.kind)
+    else if action = "serverReport" then
+        reportServer(params)
+    else if action = "nextUp" then
+        m.top.result = nextUp()
+    else if action = "outsideProgress" then
+        m.top.result = outsideProgress()
+    else if action = "outsideLibrary" then
+        m.top.result = outsideLibrary()
     else if action = "channels" then
         m.top.result = loadChannels(params.fresh = true, params.lists <> true)
     else if action = "guide" then
@@ -90,8 +110,13 @@ sub dispatch()
     else if action = "historyLeave" then
         leaveHistory(params.site, params.dropKeys = true)
     else if action = "historyPush" then
+        tellWatching(asList(params.notices))
         pushHistory()
         m.top.result = {}
+    else if action = "myScore" then
+        m.top.result = myScore(params.meta)
+    else if action = "saveScore" then
+        m.top.result = saveScore(params.meta, params.score)
     else if action = "mdblistKey" then
         m.top.result = { state: connectMdblist(params.key) }
     else if action = "ratings" then
@@ -151,9 +176,12 @@ function loadManifests(includeFailed = false as boolean) as object
         m.global.manifests = cache
     end if
     list = []
-    account = jellyfinAccount()
     ' A tela Addons (includeFailed) mostra só os addons.
-    if account <> invalid and not includeFailed then list.push(jellyfinManifest(account))
+    if not includeFailed then
+        for each account in serverAccounts()
+            list.push(serverManifest(account))
+        end for
+    end if
     for each url in urls
         if cache[url] <> invalid then
             list.push(cache[url])
@@ -190,53 +218,42 @@ end function
 sub runRows(query as string, fresh = false as boolean, section = "" as string)
     manifests = loadManifests()
     jobs = []
-    counts = {}
-    for each manifest in manifests
-        for each catalog in manifest.catalogs
-            include = false
-            extra = ""
-            if query = "" then
-                include = not catalog.needsExtra and not catalog.hidden
-                ' No Início, o servidor da pessoa não toma a vaga dos catálogos dos addons.
-                if include and manifest.url = jellyfinBase() then
-                    include = section = "home" or section = catalog.type
-                else if include then
-                    include = inSection(section, catalog.type, counts)
-                end if
-            else if catalog.canSearch and not catalog.needsOther then
-                include = true
-                extra = "search=" + query.EncodeUriComponent()
-            end if
-            if include then
-                job = catalogRequest(manifest.url, catalog.type, catalog.id, extra)
-                job.append({ order: jobs.count(), base: manifest.url, catalog: catalog, addonName: manifest.name, paged: query = "" and catalog.canSkip })
-                jobs.push(job)
-            end if
-        end for
-    end for
-    ctx = { ready: {}, nextOrder: 0, shown: 0, top: m.top, save: query = "", failed: {}, later: [] }
-    ' As coleções fixadas abrem o Início; as outras entram depois da segunda fileira.
+    ctx = { ready: {}, nextOrder: 0, shown: 0, top: m.top, save: query = "", failed: {} }
+    fresher = false
+    firstTime = false
     if query = "" and section = "home" then
-        for each collection in savedCollections()
-            if collection.pinned then
-                m.top.row = collectionRow(collection)
-                ctx.shown = ctx.shown + 1
-            else
-                ctx.later.push(collection)
+        place = 0
+        for each line in homeLines(manifests)
+            if line.shown then
+                row = invalid
+                if line.catalog <> invalid then
+                    addRowJob(jobs, line.manifest, line.catalog, "", place)
+                else if line.collection <> invalid then
+                    row = collectionRow(line.collection)
+                else
+                    ' A lista do Trakt abre com a cópia da última visita; a nova chega para a próxima.
+                    saved = cacheRead(watchlistKey())
+                    firstTime = saved = invalid
+                    fresher = firstTime or fresh or cacheAge(saved) > 1800
+                    row = false
+                    if saved <> invalid and asList(saved.value).count() > 0 then row = watchlistRow(saved.value)
+                end if
+                if row <> invalid then ctx.ready[place.toStr()] = row
+                place = place + 1
             end if
         end for
+    else
+        for each manifest in manifests
+            for each catalog in manifest.catalogs
+                if query <> "" then
+                    if catalog.canSearch and not catalog.needsOther then addRowJob(jobs, manifest, catalog, "search=" + query.EncodeUriComponent(), jobs.count())
+                else if not catalog.needsExtra and not catalog.hidden and catalog.type = section then
+                    addRowJob(jobs, manifest, catalog, "", jobs.count())
+                end if
+            end for
+        end for
     end if
-    ' A lista do Trakt abre com a cópia da última visita; a nova chega para a próxima.
-    watchlist = query = "" and section = "home" and historyAccount("trakt") <> invalid
-    saved = invalid
-    if watchlist then saved = cacheRead(watchlistKey())
-    if saved <> invalid and asList(saved.value).count() > 0 then
-        m.top.row = watchlistRow(saved.value)
-        ctx.shown = ctx.shown + 1
-    end if
-    fresher = watchlist and (saved = invalid or fresh or cacheAge(saved) > 1800)
-    firstTime = watchlist and saved = invalid
-    ctx.before = ctx.shown + 2
+    flushRows(ctx)
     missing = jobs
     stale = []
     if query = "" then
@@ -257,7 +274,6 @@ sub runRows(query as string, fresh = false as boolean, section = "" as string)
         end for
     end if
     getAll(missing, 12000, collectRow, ctx)
-    sendLater(ctx)
     if firstTime then
         items = refreshWatchlist()
         if items.count() > 0 then
@@ -273,7 +289,7 @@ sub runRows(query as string, fresh = false as boolean, section = "" as string)
     renew = []
     for each manifest in manifests
         saved = cacheRead("manifest4|" + manifest.url)
-        if manifest.url <> jellyfinBase() and (saved = invalid or cacheAge(saved) > 43200) then renew.push({ url: addonUrl(manifest.url, "manifest"), base: manifest.url })
+        if not isPersonal(manifest.url) and (saved = invalid or cacheAge(saved) > 43200) then renew.push({ url: addonUrl(manifest.url, "manifest"), base: manifest.url })
     end for
     if renew.count() > 0 then getAll(renew, 12000, storeManifest, {})
 end sub
@@ -337,13 +353,18 @@ sub placeRow(ctx as object, job as object, items as object)
     row = false
     if items.count() > 0 then
         row = CreateObject("roSGNode", "ContentNode")
-        row.title = plainText(job.catalog.name) + txt(" em ") + LCase(typeLabel(job.catalog.type))
+        row.title = rowName(job.catalog)
         row.addFields({ catalog: { base: job.base, type: job.catalog.type, id: job.catalog.id, paged: job.paged } })
         for each item in items
             row.appendChild(metaNode(item))
         end for
     end if
     ctx.ready[job.order.toStr()] = row
+    flushRows(ctx)
+end sub
+
+' Entrega o que já pode aparecer: cada fileira espera só as que vêm antes dela.
+sub flushRows(ctx as object)
     while ctx.ready[ctx.nextOrder.toStr()] <> invalid
         key = ctx.nextOrder.toStr()
         pending = ctx.ready[key]
@@ -352,25 +373,21 @@ sub placeRow(ctx as object, job as object, items as object)
         if type(pending) = "roSGNode" then
             ctx.shown = ctx.shown + 1
             ctx.top.row = pending
-            if ctx.shown = ctx.before then sendLater(ctx)
         end if
     end while
 end sub
 
-sub sendLater(ctx as object)
-    list = ctx.later
-    ctx.later = []
-    for each collection in list
-        ctx.shown = ctx.shown + 1
-        ctx.top.row = collectionRow(collection)
-    end for
+sub addRowJob(jobs as object, manifest as object, catalog as object, extra as string, place as integer)
+    job = catalogRequest(manifest.url, catalog.type, catalog.id, extra)
+    job.append({ order: place, base: manifest.url, catalog: catalog, addonName: manifest.name, paged: extra = "" and catalog.canSkip })
+    jobs.push(job)
 end sub
 
 function itemsFrom(json as dynamic, kind as string, base = "" as string) as object
     items = []
     ' O servidor da pessoa costuma ficar na rede de casa.
-    if base = jellyfinBase() and jellyfinAccount() <> invalid then base = jellyfinAccount().url
-    json = catalogJson(json)
+    json = catalogJson(json, base)
+    if serverOf(base) <> invalid then base = serverOf(base).url
     if not isMap(json) then return items
     for each entry in asList(json.metas)
         item = slimMeta(entry, kind, base)
@@ -389,7 +406,7 @@ function fetchItems(catalog as object, skip as integer, genre = "" as string) as
     if skip > 0 then extra.push("skip=" + skip.toStr())
     ctx = { json: invalid }
     getAll([catalogRequest(catalog.base, catalog.type, catalog.id, joinText(extra, "&"))], 15000, keepJson, ctx)
-    json = catalogJson(ctx.json)
+    json = catalogJson(ctx.json, catalog.base)
     count = 0
     if isMap(json) then
         metas = asList(json.metas)
@@ -477,12 +494,12 @@ function originalDetail(meta as object) as object
                 full = slimMeta(json.meta, meta.type, manifest.url)
                 if full <> invalid then
                     if full.poster = "" then full.poster = toText(meta.poster)
-                    return { ok: true, failed: 0, meta: full, videos: slimVideos(json.meta.videos, manifest.url), trailer: trailerOf(json.meta), people: [], group: [], groupName: "" }
+                    return { ok: true, failed: 0, meta: full, videos: slimVideos(json.meta.videos, manifest.url), trailer: trailerOf(json.meta), clip: clipOf(json.meta), people: [], group: [], groupName: "" }
                 end if
             end if
         end if
     end for
-    return { ok: false, failed: failed, meta: meta, videos: [], trailer: "", people: [], group: [], groupName: "" }
+    return { ok: false, failed: failed, meta: meta, videos: [], trailer: "", clip: "", people: [], group: [], groupName: "" }
 end function
 
 function slimVideos(list as dynamic, base as string) as object
@@ -507,11 +524,13 @@ end function
 
 sub runStreams(params as object)
     jobs = []
-    jellyfin = invalid
+    own = []
     manifests = loadManifests()
     for each manifest in manifests
-        if manifest.url = jellyfinBase() then
-            if addonSupports(manifest, "stream", params.type, params.id) then jellyfin = jellyfinSearch(params.id)
+        if isPersonal(manifest.url) then
+            job = invalid
+            if addonSupports(manifest, "stream", params.type, params.id) then job = serverSearch(serverOf(manifest.url), params.type, params.id)
+            if job <> invalid then own.push(job)
         else if addonSupports(manifest, "stream", params.type, params.id) then
             jobs.push({ url: resourceUrl(manifest.url, "stream", params.type, params.id), name: manifest.name, base: manifest.url })
         end if
@@ -523,7 +542,8 @@ sub runStreams(params as object)
         torrents = "down"
         if jobs.count() > 0 and torrentState(server, 1500) = "on" then torrents = "on"
     end if
-    if jellyfin <> invalid then jobs.unshift(jellyfin)
+    own.append(jobs)
+    jobs = own
     total = jobs.count()
     ctx = deviceLimits()
     ctx.append({ jobs: jobs, top: m.top, torrents: torrents, debrid: debridAccount() })
@@ -542,8 +562,8 @@ function deviceLimits() as object
 end function
 
 sub collectStreams(ctx as object, job as object, json as dynamic)
-    if job.jellyfin <> invalid then
-        collectJellyfin(ctx, job, json)
+    if job.server <> invalid then
+        collectServer(ctx, job, json)
         return
     end if
     good = []
@@ -656,8 +676,8 @@ end function
 
 function preparePlayback(params as object) as object
     stream = params.stream
-    if stream.jellyfin <> invalid then
-        opened = openJellyfin(stream.jellyfin)
+    if stream.server <> invalid then
+        opened = openServer(stream.server)
         if opened.problem <> invalid then return opened
         opened.subtitles.append(asList(params.subtitles))
         opened.subtitles = pickSubtitles(opened.subtitles)
@@ -698,14 +718,6 @@ function preparePlayback(params as object) as object
     return { url: stream.url, format: format, subtitles: pickSubtitles(found) }
 end function
 
-function formatFromName(name as string) as string
-    path = LCase(splitQuery(name).path)
-    for each pair in [["m3u8", "hls"], ["mpd", "dash"], ["mkv", "mkv"], ["webm", "mkv"], ["mp4", "mp4"], ["m4v", "mp4"], ["mov", "mp4"], ["ism/manifest", "ism"]]
-        if Right(path, Len(pair[0])) = pair[0] then return pair[1]
-    end for
-    return ""
-end function
-
 function startProbe(stream as object) as dynamic
     port = CreateObject("roMessagePort")
     transfer = newTransfer(stream.url, port)
@@ -743,11 +755,16 @@ function fetchSubtitles(kind as string, id as string, stream as dynamic, timeout
         if stream.filename <> "" then extra.push("filename=" + stream.filename.EncodeUriComponent())
     end if
     jobs = []
+    public = "https://opensubtitles-v3.strem.io"
     for each manifest in loadManifests()
+        if hasPrefix(manifest.url, public) then public = ""
         if addonSupports(manifest, "subtitles", kind, id) then
             jobs.push({ url: resourceUrl(manifest.url, "subtitles", kind, id, joinText(extra, "&")), name: manifest.name, base: manifest.url })
         end if
     end for
+    if public <> "" and hasPrefix(id, "tt") and pref("openSubs") = true then
+        jobs.push({ url: resourceUrl(public, "subtitles", kind, id, joinText(extra, "&")), name: "OpenSubtitles", base: public })
+    end if
     ctx = { found: [] }
     getAll(jobs, timeoutMs, collectSubtitles, ctx)
     return ctx.found
@@ -762,17 +779,18 @@ end sub
 
 ' O menu da Roku fica inutilizável com centenas de faixas: até 4 por idioma, idiomas úteis primeiro.
 function pickSubtitles(found as object) as object
-    aliases = { pob: "por", "pt-br": "por", pt: "por", "pt-pt": "por", en: "eng", es: "spa", spl: "spa" }
-    ordered = ["por", "eng", "spa"]
-    groups = { por: [], eng: [], spa: [] }
+    ordered = captionLanguages()
+    groups = {}
+    for each code in ordered
+        groups[code] = []
+    end for
     for each item in found
-        lang = LCase(item.lang)
-        ' Brasileiro antes de europeu quando o addon diferencia os dois.
-        brazilian = lang = "pob" or lang = "pt-br"
-        if aliases[lang] <> invalid then lang = aliases[lang]
+        given = LCase(item.lang)
+        lang = langKey(given)
         if groups[lang] <> invalid then
             track = { TrackName: item.url, Language: lang, Description: item.source }
-            if brazilian then
+            ' Brasileiro antes de europeu quando o addon diferencia os dois.
+            if given = "pob" or given = "pt-br" then
                 track.Description = txt("Brasil - ") + item.source
                 groups[lang].unshift(track)
             else
@@ -781,9 +799,9 @@ function pickSubtitles(found as object) as object
         end if
     end for
     tracks = []
-    for each lang in ordered
-        for i = 0 to groups[lang].count() - 1
-            if i < 4 then tracks.push(groups[lang][i])
+    for each code in ordered
+        for i = 0 to groups[code].count() - 1
+            if i < 4 then tracks.push(groups[code][i])
         end for
     end for
     return tracks

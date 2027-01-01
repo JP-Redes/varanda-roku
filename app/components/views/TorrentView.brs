@@ -37,16 +37,16 @@ sub build()
     root = listRoot()
     server = torrentServer()
     if server = invalid then
-        root.appendChild(listNode("Varanda Servidor", txt("Grátis. Um computador ou celular da casa baixa e envia o vídeo para a TV. Siga os passos ao lado."), { badge: txt("Conectar"), data: { action: "help" } }))
+        root.appendChild(listNode("Varanda Servidor", txt("Grátis. Um computador ou celular da casa baixa e envia o vídeo para a TV. Siga os passos ao lado."), { badge: txt("Conectar"), icon: glyph("servidor"), data: { action: "help" } }))
     else
-        root.appendChild(listNode(server.name, server.address.Replace("http://", "") + Chr(10) + txt("Deixe o servidor aberto enquanto assiste. OK para testar."), { badge: txt("Conectado"), data: { action: "test" } }))
-        root.appendChild(listNode(txt("Desconectar o servidor"), txt("A TV deixa de usar este aparelho para os torrents."), { data: { action: "off" } }))
+        root.appendChild(listNode(server.name, server.address.Replace("http://", "") + Chr(10) + txt("Deixe o servidor aberto enquanto assiste. OK para testar."), { badge: txt("Conectado"), icon: glyph("servidor"), data: { action: "test" } }))
+        root.appendChild(listNode(txt("Desconectar o servidor"), txt("A TV deixa de usar este aparelho para os torrents."), { icon: glyph("sair"), data: { action: "off" } }))
     end if
     account = debridAccount()
     if account = invalid then
-        root.appendChild(listNode(txt("Usar um serviço pago"), txt("Real-Debrid, TorBox ou Premiumize baixam por você, sem nada ligado em casa."), { badge: txt("Conectar"), data: { action: "services" } }))
+        root.appendChild(listNode(txt("Usar um serviço pago"), txt("Real-Debrid, TorBox ou Premiumize baixam por você, sem nada ligado em casa."), { badge: txt("Conectar"), icon: glyph("baixar"), data: { action: "services" } }))
     else
-        root.appendChild(listNode(debridName(account.service), txt("Os torrents abrem por ele, sem nada ligado em casa. OK para abrir Serviços."), { badge: txt("Conectado"), data: { action: "services" } }))
+        root.appendChild(listNode(debridName(account.service), txt("Os torrents abrem por ele, sem nada ligado em casa. OK para abrir Serviços."), { badge: txt("Conectado"), icon: "pkg:/images/sv_" + account.service + ".png", data: { action: "services" } }))
     end if
     focused = m.list.itemFocused
     m.list.content = root

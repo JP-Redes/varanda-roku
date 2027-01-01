@@ -67,10 +67,10 @@ sub build()
 
     group = listSection(root, txt("Conteúdo"))
     group.appendChild(listNode(txt("Addons"), "", { badge: loadAddons().count().toStr(), about: txt("Trazem os catálogos e as fontes dos vídeos. Adicione pelo celular ou remova os que não usa."), data: { action: "addons" } }))
-    group.appendChild(listNode(txt("Serviços"), "", { about: txt("Jellyfin, TV ao vivo, serviços pagos de torrent, TMDB, MDBList, Trakt e Simkl. Todos opcionais."), data: { action: "services" } }))
+    group.appendChild(listNode(txt("Serviços"), "", { about: txt("Jellyfin, Emby, Plex, TV ao vivo, serviços pagos de torrent, TMDB, MDBList, Trakt e Simkl. Todos opcionais."), data: { action: "services" } }))
     server = txt("Conectar")
     if storeRead("torrentServer", invalid) <> invalid or storeRead("debrid", invalid) <> invalid then server = txt("Conectado")
-    group.appendChild(listNode("Torrents", "", { badge: server, about: txt("Quem baixa os torrents para a TV: um aparelho da casa com o Varanda Servidor ou um serviço pago."), data: { action: "torrents" } }))
+    group.appendChild(listNode(txt("Torrents"), "", { badge: server, about: txt("Quem baixa os torrents para a TV: um aparelho da casa com o Varanda Servidor ou um serviço pago."), data: { action: "torrents" } }))
 
     group = listSection(root, txt("Reprodução"))
     room = ""
@@ -87,15 +87,35 @@ sub build()
     end if
     group.appendChild(listNode(txt("Tentar outra fonte quando uma falha"), "", { badge: onOff("autoSource"), about: txt("Se a fonte não abrir, o app passa para outra parecida, até três vezes."), data: { action: "autoSource" } }))
 
+    group.appendChild(listNode(txt("Áudio e legendas"), "", { about: txt("Idiomas preferidos, tamanho, cor e altura da legenda, e a busca no OpenSubtitles."), data: { action: "prefs", page: "legendas" } }))
+    group.appendChild(listNode(txt("Durante o vídeo"), "", { about: txt("Pular abertura e créditos sozinho, sugestões no fim, classificação e a pergunta se você ainda está assistindo."), data: { action: "prefs", page: "player" } }))
+    group.appendChild(listNode(txt("TV ao vivo"), "", { about: txt("Prévia do canal, reconexão, PIN para canais adultos e o que foi escondido."), data: { action: "prefs", page: "aovivo" } }))
+
     group = listSection(root, txt("App"))
-    names = { "": txt("Automático"), pt: "Português", en: "English", es: "Español" }
-    group.appendChild(listNode(txt("Idioma"), "", { badge: names[toText(storeRead("language", ""))], about: txt("Português, inglês ou espanhol. No automático, segue o idioma da TV."), data: { action: "language" } }))
+    group.appendChild(listNode(txt("Início e aparência"), "", { about: txt("Fileiras do Início, trailer no fundo, spoilers, cor de destaque, modo ambiente e último perfil."), data: { action: "prefs", page: "inicio" } }))
+    spoken = txt("Automático")
+    for each language in appLanguages()
+        if language[0] = toText(storeRead("language", "")) then spoken = language[1]
+    end for
+    group.appendChild(listNode(txt("Idioma"), "", { badge: spoken, about: txt("São 11 idiomas. No automático, segue o da TV."), data: { action: "language" } }))
     group.appendChild(listNode(txt("Textos do TMDB no idioma do app"), "", { badge: onOff("ptTexts"), about: txt("Nomes e sinopses traduzidos. Desligado, ficam como o addon envia."), data: { action: "portuguese" } }))
     version = CreateObject("roAppInfo").GetVersion()
     group.appendChild(listNode(txt("Procurar atualização"), "", { badge: txt("Versão ") + version, about: txt("O app também avisa sozinho quando há versão nova."), data: { action: "update" } }))
+    for each section in root.getChildren(-1, 0)
+        for each item in section.getChildren(-1, 0)
+            item.addFields({ icon: iconOf(item.data) })
+        end for
+    end for
     refillGroups(m.list, root)
     onFocused()
 end sub
+
+function iconOf(data as object) as string
+    if data.action = "addons" then return "pkg:/images/sv_addon.png"
+    if data.action = "prefs" and data.page = "aovivo" then return "pkg:/images/sv_iptv.png"
+    if data.action = "prefs" then return glyph({ legendas: "legendas", player: "player", inicio: "inicio" }[data.page])
+    return glyph({ profiles: "perfil", sync: "sincronizar", logout: "sair", login: "entrar", services: "servicos", torrents: "baixar", party: "pessoas", autoPick: "fontes", autoQuality: "qualidade", autoVoice: "som", autoSource: "repetir", language: "idioma", portuguese: "texto", update: "atualizar" }[data.action])
+end function
 
 function onOff(key as string) as string
     if storeRead(key, true) = true then return txt("Ligado")
@@ -119,8 +139,7 @@ sub onSelected()
         storeWrite("autoSource", storeRead("autoSource", true) <> true)
         build()
     else if action = "language" then
-        ' A lista mostra cada idioma no nome dele: quem parou em um desconhecido acha o seu.
-        showDialog(txt("Idioma"), txt("O app recomeça no idioma escolhido."), [txt("Cancelar"), txt("Automático, o da TV"), "Português", "English", "Español"], "onLanguage")
+        go("PrefsView", { page: "idioma", key: "language" })
     else if action = "autoPick" then
         storeWrite("autoPick", storeRead("autoPick", false) <> true)
         build()
@@ -128,6 +147,8 @@ sub onSelected()
         cycle("autoQuality", ["", "1080p", "720p"])
     else if action = "autoVoice" then
         cycle("autoVoice", ["", "own", "original"])
+    else if action = "prefs" then
+        go("PrefsView", { page: m.picked.page })
     else if action = "profiles" then
         go("ProfilesView", { pop: 2 })
     else if action = "party" then
@@ -144,17 +165,6 @@ sub onSelected()
     else if action = "logout" then
         showDialog(txt("Sair da conta?"), txt("Os dados sincronizados saem desta TV e continuam na sua conta. Os addons adicionados só nesta TV são apagados."), [txt("Cancelar"), txt("Sair")], "onLogout")
     end if
-end sub
-
-sub onLanguage()
-    chosen = m.top.getScene().dialog.buttonSelected
-    closeDialog()
-    m.list.setFocus(true)
-    if chosen < 1 then return
-    language = ["", "pt", "en", "es"][chosen - 1]
-    if language = toText(storeRead("language", "")) then return
-    storeWrite("language", language)
-    m.global.languageChanged = true
 end sub
 
 sub onFocused()

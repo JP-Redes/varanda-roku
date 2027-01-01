@@ -205,7 +205,7 @@ function folderSources(folder as object) as object
     for each entry in list
         kind = entry.type
         if kind = "tv" and entry.base = invalid then kind = "series"
-        if totals[entry.label] > 1 and kind <> "" then entry.label = entry.label + " (" + LCase(typeLabel(kind)) + ")"
+        if totals[entry.label] > 1 and kind <> "" then entry.label = entry.label + " (" + midSentence(typeLabel(kind), appLanguage()) + ")"
     end for
     return { list: list, missing: missing, noKey: noKey, noTrakt: noTrakt }
 end function

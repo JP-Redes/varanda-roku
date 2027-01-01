@@ -75,5 +75,25 @@ sub main()
     enqueue("p:b", { kind: "progressDel", key: "b" })
     list = keepPending([{ meta: film("a"), position: 1, at: 10 }, { meta: film("b"), at: 20 }, { meta: film("c"), at: 90 }], [{ meta: film("a"), position: 70, at: 50 }], "p:", 24)
     check("mescla", [list.count(), list[0].meta.id, list[1].position], [2, "c", 70])
+
+    ' Buscas recentes: seis por perfil, sem repetir e sem os começos do que a pessoa continuou a digitar
+    reset()
+    signIn(1, true)
+    for each query in ["matrix", "du", "duna", " Duna 2 ", "x", "Matrix"]
+        noteSearch(query)
+    end for
+    check("buscas recentes", recentSearches(), ["Matrix", "Duna 2"])
+    for i = 1 to 9
+        noteSearch("filme " + i.toStr() + "!")
+    end for
+    check("so as ultimas seis", [recentSearches().count(), recentSearches()[0]], [6, "filme 9!"])
+    signIn(2, true)
+    check("cada perfil com as suas", recentSearches(), [])
+    noteSearch("outra")
+    saveSearches([])
+    signIn(1, true)
+    check("apagar so as do perfil", recentSearches().count(), 6)
+    clearAccount()
+    check("sair da conta apaga", storeRead("searches", invalid), invalid)
     print "fim"
 end sub

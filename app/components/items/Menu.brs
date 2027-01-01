@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["tabs", "me", "clock", "minute", "reveal"]
+    for each id in ["tabs", "me", "clock", "minute", "here", "mark", "slide", "settings", "gear", "gearBack", "gearName", "reveal"]
         m[id] = m.top.findNode(id)
     end for
     m.clock.font = face("strong", 30)
@@ -13,32 +13,28 @@ sub init()
         { id: "ajustes", label: txt("Ajustes") }
     ]
     x = 348
+    m.spots = []
     for each entry in m.entries
-        group = m.tabs.createChild("Group")
-        back = group.createChild("Poster")
-        back.uri = "pkg:/images/pilula.9.png"
-        back.height = 58
-        label = group.createChild("Label")
-        label.font = face("strong", 30)
-        label.text = entry.label
-        wide = label.boundingRect().width + 48
-        back.width = wide
-        label.width = wide
-        label.height = 58
-        label.horizAlign = "center"
-        label.vertAlign = "center"
-        ' Ajustes fica à direita, separado do que é para assistir.
-        if entry.id = "ajustes" then
-            x = 1572 - wide
-            group.id = "settings"
-            group.opacity = 0
-            m.settings = group
+        ' Ajustes fica à direita, perto do perfil, separado do que é para assistir.
+        if entry.id <> "ajustes" then
+            label = m.tabs.createChild("Label")
+            label.font = face("strong", 30)
+            label.text = entry.label
+            wide = label.boundingRect().width + 48
+            label.width = wide
+            label.height = 58
+            label.horizAlign = "center"
+            label.vertAlign = "center"
+            label.translation = [x, 54]
+            m.spots.push({ x: x, wide: wide })
+            x = x + wide
         end if
-        group.translation = [x, 54]
-        x = x + wide + 6
     end for
+    m.gearName.font = face("strong", 30)
+    m.gearName.text = txt("Ajustes")
+    m.gearWide = 56 + m.gearName.boundingRect().width + 24
     m.at = 1
-    m.level = 0.0
+    m.level = 0
     m.minute.observeField("fire", "refresh")
     m.top.observeField("focusedChild", "onFocusChange")
     refresh()
@@ -92,32 +88,81 @@ sub paint()
     m.top.pointed = m.entries[m.at].id
     focused = m.focused = true
     for i = 0 to m.tabs.getChildCount() - 1
-        back = m.tabs.getChild(i).getChild(0)
-        label = m.tabs.getChild(i).getChild(1)
-        current = m.entries[i].id = m.top.current
-        here = focused and i = m.at
-        back.visible = here or current
-        back.blendColor = corClara()
-        back.opacity = 0.17
+        label = m.tabs.getChild(i)
         label.color = "0xFFFFFFC7"
-        if current then label.color = corClara()
-        if here then
-            back.opacity = 1
-            label.color = corTinta()
-        end if
+        if m.entries[i].id = m.top.current then label.color = corClara()
+        if focused and i = m.at then label.color = corTinta()
     end for
-    ' A foto do perfil fica sempre à vista. Ajustes surge ao lado dela com o menu em uso.
-    level = 0.0
-    if focused or m.top.current = "ajustes" then level = 1.0
-    if level <> m.level then
-        m.level = level
-        m.reveal.control = "stop"
-        m.reveal.getChild(0).keyValue = [m.settings.opacity, level]
-        m.reveal.control = "start"
-    end if
+    paintHere(focused)
+    paintMark(focused)
+    paintSettings(focused and m.entries[m.at].id = "ajustes")
     m.me.level = 0
     if focused and m.entries[m.at].id = "perfil" then m.me.level = 1
     if focused then speak(m.entries[m.at].label)
+end sub
+
+' A luz da seção aberta some enquanto o foco está em cima dela.
+sub paintHere(focused as boolean)
+    at = -1
+    for i = 0 to m.entries.count() - 1
+        if m.entries[i].id = m.top.current then at = i
+    end for
+    m.here.visible = at >= 0 and not (focused and at = m.at)
+    if not m.here.visible then return
+    m.here.color = corLuz()
+    if m.spots[at] <> invalid then
+        m.here.width = m.spots[at].wide - 48
+        m.here.translation = [m.spots[at].x + 24, 108]
+    else
+        ' Ajustes: a engrenagem.
+        m.here.width = 34
+        m.here.translation = [1526, 108]
+    end if
+end sub
+
+' O destaque desliza de uma seção para a outra; ao entrar no menu, aparece direto no lugar.
+sub paintMark(focused as boolean)
+    spot = m.spots[m.at]
+    m.slide.control = "stop"
+    if not focused or spot = invalid then
+        m.mark.opacity = 0
+        return
+    end if
+    m.mark.blendColor = corFoco()
+    if m.mark.opacity = 0 then
+        m.mark.translation = [spot.x, 54]
+        m.mark.width = spot.wide
+        m.mark.opacity = 1
+        return
+    end if
+    m.slide.getChild(0).keyValue = [m.mark.translation, [spot.x, 54]]
+    m.slide.getChild(1).keyValue = [m.mark.width, spot.wide]
+    m.slide.control = "start"
+end sub
+
+' A engrenagem está sempre à vista e abre com o nome quando recebe o foco.
+sub paintSettings(here as boolean)
+    m.gearBack.opacity = 0
+    m.gear.blendColor = corClara()
+    if here then
+        m.gearBack.blendColor = corFoco()
+        m.gearBack.opacity = 1
+        m.gear.blendColor = corTinta()
+        m.gearName.color = corTinta()
+    end if
+    level = 0
+    wide = 58
+    if here then
+        level = 1
+        wide = m.gearWide
+    end if
+    if level = m.level then return
+    m.level = level
+    m.reveal.control = "stop"
+    m.reveal.getChild(0).keyValue = [m.settings.translation, [1572 - wide, 54]]
+    m.reveal.getChild(1).keyValue = [m.gearBack.width, wide]
+    m.reveal.getChild(2).keyValue = [m.gearName.opacity, level]
+    m.reveal.control = "start"
 end sub
 
 sub speak(label as string)

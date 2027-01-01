@@ -39,6 +39,7 @@ sub onFocus()
     if level = m.level then return
     m.level = level
     m.glow.opacity = level
+    m.glow.blendColor = corFoco()
     if level > 0.5 then
         m.name.color = corTinta()
         m.note.color = "0x0C0D10CC"

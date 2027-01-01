@@ -116,6 +116,13 @@ dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6r
 .guia label { display: block; margin-top: 1.2rem; font-weight: 600; }
 .guia form { margin-top: .5rem; }
 .guia form input { background: var(--fundo); }
+.jeitos { display: block; margin-top: 1.2rem; }
+.jeitos .abas { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin-bottom: 1rem; padding: .25rem; border-radius: .75rem; background: var(--fundo); }
+.jeitos .abas button { padding: .5rem .6rem; border-radius: .55rem; background: none; color: var(--suave); font-size: .95rem; line-height: 1.25; }
+.jeitos .abas button[aria-pressed=true] { background: var(--realce); color: var(--texto); }
+.jeitos label { margin: 0 0 1rem; }
+.jeitos input { width: 100%; margin-top: .4rem; }
+.jeitos > button { width: 100%; margin-top: .6rem; }
 a.botao { display: inline-flex; align-items: center; min-height: 3rem; padding: .5rem 1.25rem; margin: 1rem .6rem 0 0; border-radius: .625rem; background: var(--realce); color: var(--texto); font-weight: 600; text-decoration: none; }
 a.botao.forte { background: #fff; color: var(--fundo); }
 .guia .dentro > button { margin-top: 1rem; }
@@ -478,9 +485,12 @@ function montarGuias() {
       campo.id = "campo-" + g.id; campo.placeholder = g.campo.exemplo; campo.required = true; campo.maxLength = 2000;
       campo.autocapitalize = "none"; campo.autocomplete = "off"; campo.spellcheck = false;
       rotulo.htmlFor = campo.id;
-      form.append(campo, enviar);
-      form.onsubmit = async ev => { ev.preventDefault(); if (await enviarServico(g.id, campo.value)) campo.value = ""; };
-      dentro.append(rotulo, form);
+      if (g.acesso) dentro.append(doisJeitos(g, campo, enviar));
+      else {
+        form.append(campo, enviar);
+        form.onsubmit = async ev => { ev.preventDefault(); if (await enviarServico(g.id, campo.value)) campo.value = ""; };
+        dentro.append(rotulo, form);
+      }
     } else {
       enviar.onclick = () => enviarServico(g.id, "");
       dentro.append(enviar);
@@ -491,6 +501,41 @@ function montarGuias() {
     caixa.append(topo, dentro);
     $("guias").append(caixa);
   }
+}
+// TV ao vivo: o link da lista em um campo só ou cada dado do provedor na sua caixa.
+function doisJeitos(g, link, enviar) {
+  const form = feito("form", "jeitos"), abas = feito("div", "abas"), grupos = [feito("div"), feito("div")];
+  const caixas = g.acesso.caixas.map((c, i) => {
+    const rotulo = feito("label", "", c.rotulo), campo = feito("input");
+    campo.placeholder = c.exemplo; campo.maxLength = 600;
+    campo.autocapitalize = "none"; campo.autocomplete = "off"; campo.spellcheck = false;
+    if (i === 0) campo.inputMode = "url";
+    rotulo.append(campo); grupos[1].append(rotulo);
+    return campo;
+  });
+  link.setAttribute("aria-label", g.campo.rotulo);
+  grupos[0].append(link);
+  const botoes = g.acesso.nomes.map((nome, i) => {
+    const botao = feito("button", "", nome);
+    botao.type = "button"; botao.onclick = () => escolher(i);
+    abas.append(botao);
+    return botao;
+  });
+  const escolher = jeito => {
+    form.dataset.jeito = jeito;
+    botoes.forEach((botao, i) => { botao.setAttribute("aria-pressed", i === jeito); grupos[i].hidden = i !== jeito; });
+    link.required = jeito === 0;
+    caixas.forEach(campo => campo.required = jeito === 1);
+  };
+  escolher(0);
+  form.append(abas, ...grupos, enviar);
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const usados = form.dataset.jeito === "1" ? caixas : [link];
+    if (usados.some(campo => !campo.value.trim())) return recado(g.id, "[[Preencha todos os campos antes de enviar.]]");
+    if (await enviarServico(g.id, usados.map(campo => campo.value.trim()).join(" "))) usados.forEach(campo => campo.value = "");
+  };
+  return form;
 }
 async function enviarServico(id, texto) {
   usado = id;

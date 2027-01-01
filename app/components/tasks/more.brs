@@ -1,13 +1,40 @@
 ' Elenco, coleção, trailer e títulos do mesmo gênero, a partir dos catálogos públicos já usados pelo app.
 
 function trailerOf(meta as object) as string
+    first = ""
     for each entry in asList(meta.trailerStreams)
-        if isMap(entry) and goodTrailer(toText(entry.ytId)) then return toText(entry.ytId)
+        if isMap(entry) and goodTrailer(toText(entry.ytId)) then
+            if isDubbed(toText(entry.title)) then return toText(entry.ytId)
+            if first = "" then first = toText(entry.ytId)
+        end if
     end for
+    if first <> "" then return first
     for each entry in asList(meta.trailers)
         if isMap(entry) and goodTrailer(toText(entry.source)) then return toText(entry.source)
     end for
     return ""
+end function
+
+' Alguns addons mandam o trailer como um vídeo comum, que toca aqui mesmo.
+function clipOf(meta as object) as string
+    first = ""
+    for each entry in asList(meta.trailerStreams)
+        if isMap(entry) and hasPrefix(toText(entry.url), "https://") then
+            if isDubbed(toText(entry.title, toText(entry.name))) then return toText(entry.url)
+            if first = "" then first = toText(entry.url)
+        end if
+    end for
+    return first
+end function
+
+' O nome do trailer diz se ele foi dublado no idioma do app.
+function isDubbed(title as string) as boolean
+    words = {
+        pt: "dublad", es: "doblad|latino|castellano", fr: "vf\b|fran[cç]ais", de: "deutsch|german", it: "italiano|doppiat"
+        pl: "dubbing|polski", nl: "nederlands", ro: "dublat|rom[âa]n", cs: "dabing|[čc]esk", hu: "szinkron|magyar"
+    }
+    wanted = words[appLanguage()]
+    return wanted <> invalid and CreateObject("roRegex", wanted, "i").IsMatch(title)
 end function
 
 function goodTrailer(id as string) as boolean
@@ -18,6 +45,7 @@ sub addExtras(detail as object, meta as object)
     ' O trailer em português vem antes do original.
     trailer = trailerOf(meta)
     if trailer <> "" then detail.trailer = trailer
+    if clipOf(meta) <> "" then detail.clip = clipOf(meta)
     if isMap(meta.app_extras) then
         for each entry in asList(meta.app_extras.cast)
             if isMap(entry) and toText(entry.name) <> "" and toText(entry.photo) <> "" and detail.people.count() < 14 then
@@ -63,6 +91,16 @@ sub runMore(params as object)
     getAll(jobs, 10000, collectAlike, ctx)
     ctx.items.SortBy("order")
     sendRow(txt("Títulos parecidos"), ctx.items, shown)
+end sub
+
+' O mesmo a partir do player, que nem sempre tem os gêneros e a coleção do título.
+sub runSimilar(meta as object)
+    detail = fetchDetail(meta)
+    if detail.ok = true then
+        runMore({ meta: detail.meta, group: detail.group, groupName: detail.groupName })
+    else
+        runMore({ meta: meta, group: [], groupName: "" })
+    end if
 end sub
 
 function titleCase(text as string) as string

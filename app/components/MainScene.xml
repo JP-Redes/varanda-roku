@@ -6,8 +6,10 @@
     <script type="text/brightscript" uri="pkg:/source/util.brs" />
     <script type="text/brightscript" uri="pkg:/source/addons.brs" />
     <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/prefs.brs" />
     <script type="text/brightscript" uri="pkg:/source/look.brs" />
     <script type="text/brightscript" uri="pkg:/source/services.brs" />
+    <script type="text/brightscript" uri="pkg:/source/live.brs" />
     <script type="text/brightscript" uri="MainScene.brs" />
     <children>
         <Rectangle width="1920" height="1080" color="0x0C0D10FF" />

@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["wait", "keyboard", "rows", "name", "help", "status", "debounce"]
+    for each id in ["wait", "keyboard", "rows", "name", "help", "status", "debounce", "recent"]
         m[id] = m.top.findNode(id)
     end for
     useMenu("buscar")
@@ -11,7 +11,10 @@ sub init()
     m.rows.observeField("rowItemSelected", "onSelected")
     m.rows.observeField("rowItemFocused", "showName")
     m.help.observeField("chosen", "onHelp")
+    m.recent.content = listRoot()
+    m.recent.observeField("itemSelected", "onRecent")
     m.missing = []
+    m.jump = false
     offerExplore()
 end sub
 
@@ -23,7 +26,44 @@ end sub
 sub offerExplore()
     m.exploring = true
     m.status.visible = false
+    searches = recentSearches()
+    if searches.count() > 0 then
+        showRecent(searches)
+        return
+    end if
     offerHelp(txt("Digite pelo menos duas letras. A busca usa os catálogos dos seus addons.") + Chr(10) + txt("Ou explore por tipo, catálogo e gênero."), txt("Explorar"))
+end sub
+
+sub showRecent(searches as object)
+    root = listRoot()
+    group = listSection(root, txt("Buscas recentes"))
+    for each query in searches
+        group.appendChild(listNode(query, "", { icon: glyph("buscar"), data: { query: query } }))
+    end for
+    group = listSection(root, txt("Opções"))
+    group.appendChild(listNode(txt("Explorar"), "", { icon: glyph("fileiras"), data: { action: "explore" } }))
+    group.appendChild(listNode(txt("Apagar buscas recentes"), "", { icon: glyph("limpar"), data: { action: "erase" } }))
+    fillGroups(m.recent, root)
+    m.recent.visible = true
+end sub
+
+sub onRecent()
+    data = itemAtIndex(m.recent, m.recent.itemSelected).data
+    if data.action = "explore" then
+        go("ExploreView")
+    else if data.action = "erase" then
+        saveSearches([])
+        m.recent.visible = false
+        offerExplore()
+        focusResults(true)
+    else
+        m.keyboard.text = data.query
+        m.keyboard.textEditBox.cursorPosition = Len(data.query)
+        search()
+        m.debounce.control = "stop"
+        ' Quem escolheu na lista já está do lado direito: o foco espera os resultados.
+        m.jump = true
+    end if
 end sub
 
 sub settleFocus()
@@ -31,13 +71,17 @@ sub settleFocus()
 end sub
 
 sub focusResults(value as boolean)
-    m.inResults = value and (m.rows.content.getChildCount() > 0 or m.help.visible)
+    m.inResults = value and (m.rows.content.getChildCount() > 0 or m.help.visible or m.recent.visible)
+    m.jump = false
     if not m.inResults then
         m.keyboard.setFocus(true)
     else if m.help.visible then
         m.help.setFocus(true)
+    else if m.recent.visible then
+        m.recent.setFocus(true)
     else
         m.rows.setFocus(true)
+        noteSearch(m.keyboard.text)
     end if
     showName()
 end sub
@@ -74,6 +118,7 @@ sub search()
     m.rows.content = CreateObject("roSGNode", "ContentNode")
     m.status.visible = true
     m.help.visible = false
+    m.recent.visible = false
     m.missing = []
     m.exploring = false
     if m.inResults then focusResults(false) else showName()
@@ -96,6 +141,7 @@ sub onRow(event as object)
     m.status.visible = false
     if m.wait.visible then showWait(false)
     m.rows.content.appendChild(event.getData())
+    if m.jump and m.top.active then focusResults(true)
 end sub
 
 sub showWait(value as boolean)

@@ -13,7 +13,18 @@ function corTinta() as string
 end function
 
 function corLuz() as string
-    return "0xFFB547FF"
+    return accentOr("0xFFB547FF")
+end function
+
+' O que está em foco. Branco, ou a cor de destaque que a pessoa escolheu.
+function corFoco() as string
+    return accentOr(corClara())
+end function
+
+function accentOr(usual as string) as string
+    chosen = m.global.accent
+    if chosen = invalid or chosen = "" then return usual
+    return chosen
 end function
 
 ' kind: display, text ou strong. As fontes do app cobrem o alfabeto latino; outras escritas usam a da Roku.
@@ -126,6 +137,53 @@ sub swell(level as float, growth as integer)
     m.pop.control = "stop"
     m.popSize.keyValue = [m.body.scale, [size, size]]
     m.popRing.keyValue = [m.ring.opacity, level]
+    m.pop.control = "start"
+end sub
+
+' ---- Capas com os cantos cortados ----
+' A máscara (MaskGroup) recorta de verdade: há imagem atrás dos cartões, e um canto pintado apareceria. Ela é medida em
+' pontos da TV e não segue uma escala; por isso a capa em foco cresce pelo tamanho das peças, em stretch() de cada cartão.
+
+sub cutCorners(width as integer, height as integer)
+    if m.dots = invalid then m.dots = CreateObject("roDeviceInfo").GetUIResolution().height / 1080
+    shape = "capa"
+    if width > height * 1.3 then
+        shape = "larga"
+    else if width > height * 0.85 then
+        shape = "quadrada"
+    end if
+    m.mask.maskUri = "pkg:/images/corte_" + shape + ".png"
+end sub
+
+' O retângulo da capa com o foco em "level" (0 a 1): até "growth" px mais larga, sem sair do centro.
+function spreadOf(level as float, growth as integer) as object
+    width = m.w + growth * level
+    height = m.h * width / m.w
+    return { x: (m.w - width) / 2, y: (m.h - height) / 2, w: width, h: height }
+end function
+
+sub placeCut(spot as object)
+    m.mask.translation = [spot.x, spot.y]
+    m.mask.maskSize = [spot.w * m.dots, spot.h * m.dots]
+end sub
+
+' Mudança brusca de foco, como a volta do menu, vira uma animação curta.
+sub widen(level as float)
+    if Abs(level - m.pulse.opacity) < 0.5 then
+        if m.pop <> invalid then m.pop.control = "stop"
+        m.pulse.opacity = level
+        return
+    end if
+    if m.pop = invalid then
+        m.pop = m.top.createChild("Animation")
+        m.pop.duration = 0.22
+        m.pop.easeFunction = "outCubic"
+        m.popLevel = m.pop.createChild("FloatFieldInterpolator")
+        m.popLevel.key = [0, 1]
+        m.popLevel.fieldToInterp = "pulse.opacity"
+    end if
+    m.pop.control = "stop"
+    m.popLevel.keyValue = [m.pulse.opacity, level]
     m.pop.control = "start"
 end sub
 

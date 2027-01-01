@@ -209,10 +209,8 @@ end function
 
 ' O idioma dos textos no TMDB.
 function metaLanguage() as string
-    language = appLanguage()
-    if language = "en" then return "en-US"
-    if language = "es" then return "es-ES"
-    return "pt-BR"
+    full = { pt: "pt-BR", en: "en-US", es: "es-ES", de: "de-DE", fr: "fr-FR", it: "it-IT", nl: "nl-NL", pl: "pl-PL", ro: "ro-RO", cs: "cs-CZ", hu: "hu-HU" }
+    return full[appLanguage()]
 end function
 
 ' O addon público que traz os textos do TMDB nesse idioma.
@@ -222,12 +220,21 @@ end function
 
 ' ---- Idiomas ----
 
-' "pt", "en" ou "es": o escolhido em Conta ou, no automático, o da TV.
+' Cada um com o nome dele: quem parou em um desconhecido acha o seu. A ordem é a da tela Idioma.
+function appLanguages() as object
+    return [
+        ["pt", "Português"], ["en", "English"], ["es", "Español"], ["de", "Deutsch"], ["fr", "Français"], ["it", "Italiano"]
+        ["nl", "Nederlands"], ["pl", "Polski"], ["ro", "Română"], ["cs", "Čeština"], ["hu", "Magyar"]
+    ]
+end function
+
+' O escolhido em Ajustes ou, no automático, o da TV. Sem tradução, inglês.
 function appLanguage() as string
     chosen = toText(storeRead("language", ""))
-    if chosen <> "" then return chosen
-    locale = LCase(Left(CreateObject("roDeviceInfo").GetCurrentLocale(), 2))
-    if locale = "pt" or locale = "es" then return locale
+    if chosen = "" then chosen = LCase(Left(CreateObject("roDeviceInfo").GetCurrentLocale(), 2))
+    for each language in appLanguages()
+        if language[0] = chosen then return chosen
+    end for
     return "en"
 end function
 
@@ -245,6 +252,30 @@ function txt(text as string) as string
     said = m.dictionary[text]
     if said = invalid then return text
     return said
+end function
+
+' A data do jeito que cada idioma escreve. iso: "2026-12-31…".
+function dateIn(iso as string, language as string) as string
+    if Len(iso) < 10 then return iso
+    day = Mid(iso, 9, 2)
+    month = Mid(iso, 6, 2)
+    year = Left(iso, 4)
+    if language = "en" then
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        at = toInt(month) - 1
+        if at >= 0 and at < 12 then return months[at] + " " + toInt(day).toStr() + ", " + year
+    end if
+    if language = "hu" then return year + ". " + month + ". " + day + "."
+    marks = { de: ".", pl: ".", ro: ".", cs: ".", nl: "-" }
+    mark = marks[language]
+    if mark = invalid then mark = "/"
+    return day + mark + month + mark + year
+end function
+
+' Uma palavra no meio da frase: minúscula, menos em alemão, que escreve os nomes com maiúscula.
+function midSentence(word as string, language as string) as string
+    if language = "de" then return word
+    return LCase(word)
 end function
 
 function decimalMark() as string

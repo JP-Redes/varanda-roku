@@ -143,7 +143,7 @@ sub paint()
     m.manageBack.blendColor = corPainel()
     m.manageText.color = corClara()
     if m.zone = "manage" then
-        m.manageBack.blendColor = corClara()
+        m.manageBack.blendColor = corFoco()
         m.manageText.color = corTinta()
     end if
     if not m.top.active then return

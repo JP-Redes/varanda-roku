@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["video", "loader", "episodesDrawer", "seasonName", "episodeList", "skip", "skipBack", "skipIcon", "skipText", "upNext", "nextBack", "nextIcon", "nextName", "nextTitle", "drawerTip", "controls", "title", "episode", "fill", "knob", "now", "total", "rail", "buttons", "tip", "liveTip", "wait", "drawer", "drawerTitle", "partyLine", "partyNote", "partyText", "drawerBack", "tracks", "hideTimer", "seekTimer", "holdTimer"]
+    for each id in ["video", "loader", "episodesDrawer", "seasonName", "episodeList", "skip", "skipBack", "skipIcon", "skipText", "upNext", "nextBack", "nextIcon", "nextName", "nextTitle", "drawerTip", "controls", "title", "episode", "fill", "knob", "now", "total", "rail", "buttons", "tip", "liveTip", "wait", "drawer", "drawerTitle", "partyLine", "partyNote", "partyText", "drawerBack", "tracks", "hideTimer", "seekTimer", "holdTimer", "caption", "advice", "adviceBack", "adviceAge", "adviceWhy", "afterBox", "afterTitle", "after"]
         m[id] = m.top.findNode(id)
     end for
     m.slow = m.top.createChild("Timer")
@@ -23,6 +23,7 @@ sub init()
     m.position = 0
     m.duration = 0
     m.completed = false
+    m.told = ""
     m.leaving = false
     m.segments = []
     m.segment = invalid
@@ -31,6 +32,7 @@ sub init()
     m.video.setHttpAgent(CreateObject("roHttpAgent"))
     m.video.observeField("state", "onState")
     m.video.observeField("position", "onPosition")
+    startExtras()
 end sub
 
 sub onShow(unused = invalid as dynamic)
@@ -64,7 +66,7 @@ sub onShow(unused = invalid as dynamic)
         ' Canais e arquivos só desta pessoa não vão para uma sala.
         m.shareable = not m.live and params.saved = invalid and canShareTitle(params.meta)
         if m.shareable then startPartySync()
-        if m.next <> invalid then m.nextTitle.text = episodeCode(m.next) + "  " + m.next.title
+        if m.next <> invalid then m.nextTitle.text = episodeCode(m.next) + "  " + episodeTitle(m.next, isWatched(watchedMarks(params.meta.id), m.next))
         buildButtons()
         resume = 0.0
         progress = findProgress(params.meta.id)
@@ -73,6 +75,7 @@ sub onShow(unused = invalid as dynamic)
         if about.art = "" and Left(params.meta.id, 2) = "tt" then about.art = "https://images.metahub.space/background/medium/" + params.meta.id + "/img"
         m.request = { about: about, type: params.meta.type, id: params.video.id, stream: params.stream, subtitles: params.subtitles, resume: resume, video: { season: toInt(params.video.season), episode: toInt(params.video.episode) } }
         m.task = startTask("prepare", m.request, "onPrepared")
+        askAdvice()
         if params.saved <> invalid then
             m.loader.status = txt("Abrindo no ") + params.stream.name
             m.slow.duration = 40
@@ -139,27 +142,14 @@ sub onPrepared(event as object)
     m.more = result.more = true
     m.switching = false
     params = m.top.params
-    content = CreateObject("roSGNode", "ContentNode")
-    content.url = result.url
-    content.streamFormat = result.format
-    if hasPrefix(result.url, "https://") then
-        content.HttpCertificatesFile = "common:/certs/ca-bundle.crt"
-    end if
-    headers = []
-    for each list in [params.stream.headers, result.headers]
-        if list <> invalid then
-            for each name in list
-                headers.push(name + ":" + toText(list[name]))
-            end for
-        end if
-    end for
-    ' Mesmo vazia: sem o campo, a Roku repete os cabeçalhos do vídeo anterior.
-    content.HttpHeaders = headers
+    content = playable(result, params.stream.headers)
     tracks = safeTracks(result.subtitles, params.stream.headers, result.url)
     if tracks.count() > 0 then content.SubtitleTracks = tracks
+    m.sentTracks = tracks
     progress = findProgress(params.meta.id)
     if progress <> invalid and progress.video.id = params.video.id and progress.position > 0 then m.position = progress.position
-    ' No Jellyfin, vale o ponto mais recente: o desta TV ou o de outro aparelho.
+    if m.position = 0 and progress <> invalid and progress.video.id = params.video.id and progress.share <> invalid then m.share = progress.share
+    ' No servidor da pessoa, vale o ponto mais recente: o desta TV ou o de outro aparelho.
     m.playing = result.playing
     if toInt(result.start) > 0 and (m.position = 0 or toInt(result.startAt) > toInt(progress.at)) then m.position = result.start
     if inParty() and partyPlayback() <> invalid then m.position = expectedMs(partyPlayback(), partyNow()) \ 1000
@@ -180,20 +170,27 @@ sub onState()
         m.slow.control = "stop"
         setWaiting(false)
         paintButtons()
+        settleLive()
         if m.shown then showControls()
         if not m.started then
             m.started = true
             m.loader.active = false
             showControls()
             report("start")
+            chooseTracks()
+            showAdvice()
+            if m.live and m.top.params.dryRun <> true then touchRecent(m.top.params.channels[m.top.params.at])
         end if
     else if state = "buffering" then
         setWaiting(m.started)
+        ' Um canal que para no meio não avisa que caiu.
+        if m.live and m.started then m.slow.control = "start"
     else if state = "paused" then
         setWaiting(false)
         paintButtons()
         showControls()
         persist()
+        tellSites("pause")
     else if state = "finished" then
         finish()
     else if state = "error" then
@@ -216,6 +213,7 @@ end sub
 ' waiting: a fonte ainda vai ficar pronta; não vale abrir outra no lugar dela sem perguntar.
 sub giveUp(reason as string, waiting = false as boolean)
     print "[player] desistiu: "; reason
+    if reconnect() then return
     if m.more = true then
         tryNextSource()
         return
@@ -246,15 +244,27 @@ sub onPosition()
         if Abs(reported - m.settling) > 15 and m.settleClock.TotalSeconds() < 8 then return
         m.settling = -1
     end if
+    if m.ownTrack <> "" then drawCaption(m.video.position)
+    if reported = m.position and m.ownTrack <> "" then return
     m.position = reported
     if m.live then return
     m.duration = Int(m.video.duration)
+    if m.share <> invalid and m.duration > 60 then
+        ' O site de fora só disse a porcentagem; agora a duração é conhecida.
+        m.position = Int(m.share * m.duration)
+        m.share = invalid
+        m.video.seek = m.position
+        return
+    end if
+    if m.told <> "start" and m.video.state = "playing" then tellSites("start")
     if Abs(m.position - m.lastSaved) >= 15 then persist()
     if m.shown and m.seekTarget < 0 then drawTime(m.position)
     offer = m.next <> invalid and m.duration > 300 and (m.duration - m.position <= 40 or inFinalCredits())
     trackSegment(offer)
+    askAfter()
     if offer and not m.offered = true then
         m.offered = true
+        m.nextName.text = txt("Próximo episódio")
         m.upNext.visible = true
         glide(m.upNext, "opacity", 0.0, 1.0, 0.3)
         drawNext()
@@ -268,6 +278,7 @@ sub onPosition()
             paintButtons()
         end if
     end if
+    if offer then countNext()
 end sub
 
 ' ---- Pular abertura, resumo e créditos ----
@@ -304,6 +315,10 @@ sub trackSegment(offeringNext as boolean)
             m.skipText.width = 0
             m.skipBack.width = 84 + m.skipText.boundingRect().width + 36
             m.skip.translation = [1824 - m.skipBack.width, 660]
+            if skipsAlone(found.kind) then
+                skipAlone()
+                return
+            end if
             announce(found.label)
         else if m.zone = "skip" then
             m.zone = "bar"
@@ -324,7 +339,7 @@ sub drawSkip()
         m.skipText.color = corClara()
         m.skipIcon.blendColor = corClara()
         if focused then
-            m.skipBack.blendColor = corClara()
+            m.skipBack.blendColor = corFoco()
             m.skipText.color = corTinta()
             m.skipIcon.blendColor = corTinta()
         end if
@@ -340,7 +355,7 @@ sub drawNext()
     m.nextBack.blendColor = corPainel()
     ink = corClara()
     if focused then
-        m.nextBack.blendColor = corClara()
+        m.nextBack.blendColor = corFoco()
         ink = corTinta()
     end if
     m.nextIcon.blendColor = ink
@@ -366,10 +381,20 @@ sub skipSegment()
     drawSkip()
 end sub
 
-' O servidor Jellyfin também guarda o ponto; quem envia é a cena, que continua viva quando o player fecha.
+' O servidor da pessoa também guarda o ponto; quem envia é a cena, que continua viva quando o player fecha.
 sub report(stage as string)
     if m.playing = invalid or m.top.params.dryRun = true then return
     m.global.playReport = { stage: stage, playing: m.playing, position: m.position, paused: m.video.state = "paused" }
+end sub
+
+' O Trakt e o Simkl mostram o que a pessoa está vendo. Saltar não conta: eles pedem aviso só quando ela começa ou para.
+sub tellSites(stage as string)
+    if m.live = true or m.top.params.dryRun = true or m.told = stage or m.told = "done" or m.told = "off" then return
+    if m.told = "" and stage <> "start" then return
+    notice = invalid
+    if pref("watching") = true then notice = watchingNotice(stage, m.top.params.meta, m.top.params.video, m.position, m.duration)
+    m.told = stage
+    if notice = invalid then m.told = "off" else m.global.watching = notice
 end sub
 
 ' Mesma regra do NuvioTV: a partir de 90% conta como visto.
@@ -390,14 +415,9 @@ sub complete()
     if m.completed then return
     m.completed = true
     if m.top.params.dryRun = true then return
+    tellSites("done")
     params = m.top.params
-    if episodeCode(params.video) <> "" then markWatched(params.meta.id, params.video)
-    dropProgress(params.meta.id)
-    ' A conta precisa da posição final e do registro de visto.
-    queueProgress({ meta: compactMeta(params.meta), video: compactVideo(params.video), position: m.position, duration: m.duration })
-    enqueue("w:" + params.meta.id + ":" + params.video.id, { kind: "watched", meta: compactMeta(params.meta), video: compactVideo(params.video) })
-    if queueHistory(params.meta, params.video) then m.global.historyRequest = true
-    m.global.syncRequest = "push"
+    finishTitle(params.meta, params.video, m.next, m.position, m.duration)
 end sub
 
 sub finish()
@@ -406,15 +426,8 @@ sub finish()
         return
     end if
     if m.duration > 0 then complete()
-    if m.next <> invalid then
-        playNext()
-    else
-        m.leaving = true
-        ' O arquivo guardado e o canal abrem sem passar pela tela de fontes.
-        steps = 2
-        if m.top.params.saved <> invalid then steps = 1
-        m.top.nav = { pop: steps }
-    end if
+    if m.asking = true then return
+    if m.next <> invalid then autoNext() else offerAfter()
 end sub
 
 ' Avançar no meio do episódio guarda o ponto; só conta como visto nos créditos finais ou a partir de 90%.
@@ -447,6 +460,7 @@ sub onClose(unused = invalid as dynamic)
     if not m.leaving then persist()
     leavePartyPlayer()
     if m.started then report("stop")
+    tellSites("pause")
     m.leaving = true
     if m.task <> invalid then m.task.control = "stop"
     if m.global.torrentSession <> "" then m.global.torrentSession = ""
@@ -643,6 +657,7 @@ sub showControls()
     if not m.shown then
         m.shown = true
         glide(m.controls, "opacity", m.controls.opacity, 1.0, 0.2)
+        placeCaption()
     end if
     drawTime(shownPosition())
     m.hideTimer.control = "stop"
@@ -660,6 +675,7 @@ sub closeControls()
     m.shown = false
     m.hideTimer.control = "stop"
     glide(m.controls, "opacity", m.controls.opacity, 0.0, 0.25)
+    placeCaption()
     m.zone = "buttons"
     m.button = playIndex()
     drawSkip()
@@ -760,29 +776,6 @@ end sub
 
 ' ---- Áudio e legendas ----
 
-function languageName(code as string) as string
-    names = {
-        por: "Português", pt: "Português", pob: "Português (Brasil)", "pt-br": "Português (Brasil)", eng: "Inglês", en: "Inglês"
-        spa: "Espanhol", es: "Espanhol", "es-419": "Espanhol (América Latina)", jpn: "Japonês", ja: "Japonês", fre: "Francês", fra: "Francês", fr: "Francês"
-        ger: "Alemão", deu: "Alemão", de: "Alemão", ita: "Italiano", it: "Italiano", kor: "Coreano", ko: "Coreano"
-        chi: "Chinês", zho: "Chinês", zh: "Chinês", rus: "Russo", ru: "Russo", ara: "Árabe", ar: "Árabe", hin: "Hindi", hi: "Hindi"
-        tur: "Turco", tr: "Turco", pol: "Polonês", pl: "Polonês", dut: "Holandês", nld: "Holandês", nl: "Holandês"
-        swe: "Sueco", sv: "Sueco", nor: "Norueguês", nob: "Norueguês", no: "Norueguês", nb: "Norueguês", dan: "Dinamarquês", da: "Dinamarquês"
-        fin: "Finlandês", fi: "Finlandês", gre: "Grego", ell: "Grego", el: "Grego", heb: "Hebraico", he: "Hebraico"
-        hun: "Húngaro", hu: "Húngaro", cze: "Tcheco", ces: "Tcheco", cs: "Tcheco", rum: "Romeno", ron: "Romeno", ro: "Romeno"
-        ukr: "Ucraniano", uk: "Ucraniano", tha: "Tailandês", th: "Tailandês", vie: "Vietnamita", vi: "Vietnamita", ind: "Indonésio", id: "Indonésio"
-        bul: "Búlgaro", bg: "Búlgaro", hrv: "Croata", hr: "Croata", srp: "Sérvio", sr: "Sérvio", slo: "Eslovaco", slk: "Eslovaco", sk: "Eslovaco"
-        cat: "Catalão", ca: "Catalão", may: "Malaio", msa: "Malaio", ms: "Malaio", fil: "Filipino", tgl: "Filipino"
-    }
-    key = LCase(code)
-    if names[key] <> invalid then return txt(names[key])
-    ' "en-US" vale como "en".
-    base = key.Split("-")[0]
-    if base <> invalid and names[base] <> invalid then return txt(names[base])
-    if key = "" or key = "und" then return txt("Idioma não informado")
-    return code
-end function
-
 sub openEpisodes()
     m.seasonList = []
     for each video in m.top.params.queue
@@ -858,27 +851,29 @@ sub onUpcoming()
     m.episodeList.setFocus(true)
 end sub
 
-sub openDrawer()
+' slide: false só refaz a lista do painel que já está aberto.
+sub openDrawer(slide = true as boolean)
     m.episodesOpen = false
     m.partyOpen = false
     m.drawerTitle.text = txt("Áudio e legendas")
     root = listRoot()
-    captionsOn = LCase(toText(m.video.globalCaptionMode)) = "on"
-    current = toText(m.video.currentSubtitleTrack)
+    showing = captionsOn()
+    current = currentCaption()
     group = listSection(root, txt("Legendas"))
     badge = ""
-    if not captionsOn then badge = txt("Atual")
+    if not showing then badge = txt("Atual")
     group.appendChild(listNode(txt("Sem legenda"), "", { badge: badge, data: { action: "off" } }))
     at = 0
     totals = {}
-    for each track in asList(m.video.availableSubtitleTracks)
+    for each track in captionTracks()
         badge = ""
-        if captionsOn and current <> "" and toText(track.TrackName) = current then
+        if showing and current <> "" and toText(track.TrackName) = current then
             badge = txt("Atual")
             at = group.getChildCount()
         end if
         group.appendChild(listNode(trackTitle(track, "", totals), "", { badge: badge, data: { action: "subtitle", track: toText(track.TrackName) } }))
     end for
+    addCaptionTools(root)
     audio = asList(m.video.availableAudioTracks)
     if audio.count() > 1 then
         group = listSection(root, txt("Áudio"))
@@ -895,7 +890,7 @@ sub openDrawer()
     m.tracks.jumpToItem = at
     m.drawerOpen = true
     m.hideTimer.control = "stop"
-    glide(m.drawer, "translation", [1920, 0], [1200, 0], 0.3)
+    if slide then glide(m.drawer, "translation", [1920, 0], [1200, 0], 0.3)
     drawSkip()
     m.tracks.setFocus(true)
 end sub
@@ -929,11 +924,12 @@ sub onTrack()
         onPartyChosen(data.action)
         return
     end if
+    if onCaptionTool(data) then return
+    m.handpicked = true
     if data.action = "off" then
-        m.video.globalCaptionMode = "Off"
+        showCaption("")
     else if data.action = "subtitle" then
-        m.video.subtitleTrack = data.track
-        m.video.globalCaptionMode = "On"
+        showCaption(data.track)
     else if data.action = "audio" then
         m.video.audioTrack = data.track
     end if
@@ -946,6 +942,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return false
     end if
     if m.leaving then return false
+    m.global.streak = 0
+    if m.afterOpen = true then
+        if key <> "back" then return false
+        leavePlayer()
+        return true
+    end if
     ' Ao vivo, cima e baixo trocam de canal, mesmo enquanto o atual ainda abre. Com os controles na tela, não:
     ' ali a pessoa espera mover o foco.
     if m.live = true and not m.drawerOpen and not (m.started and m.shown) and (key = "up" or key = "down") then

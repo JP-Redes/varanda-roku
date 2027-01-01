@@ -56,14 +56,14 @@ sub build()
     root = listRoot()
     name = plainText(m.draft.name)
     if name = "" then name = txt("Escolher")
-    root.appendChild(listNode(txt("Nome"), "", { badge: name, data: { action: "name" } }))
+    root.appendChild(listNode(txt("Nome"), "", { badge: name, icon: glyph("lapis"), data: { action: "name" } }))
     if m.draft.id <> 1 then
         shared = txt("Próprios")
         if m.draft.usesPrimary then shared = txt("Do principal")
         if toInt(m.draft.importFrom) > 0 then shared = txt("Cópia de ") + m.sourceName
-        root.appendChild(listNode(txt("Addons"), "", { badge: shared, data: { action: "addons" } }))
+        root.appendChild(listNode(txt("Addons"), "", { badge: shared, icon: "pkg:/images/sv_addon.png", data: { action: "addons" } }))
     end if
-    root.appendChild(listNode(txt("Salvar perfil"), "", { data: { action: "save" } }))
+    root.appendChild(listNode(txt("Salvar perfil"), "", { icon: glyph("certo"), data: { action: "save" } }))
     focused = m.list.itemFocused
     m.list.content = root
     if focused > 0 then m.list.jumpToItem = focused

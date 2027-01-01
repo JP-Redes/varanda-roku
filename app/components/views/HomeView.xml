@@ -4,6 +4,7 @@
     <children>
         <Poster id="back0" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
         <Poster id="back1" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+        <Video id="clip" width="1920" height="1080" enableUI="false" visible="false" />
         <Poster id="shade" uri="pkg:/images/shade.png" width="1920" height="1080" />
         <Group id="info" translation="[97,0]">
             <Poster id="titleArt" visible="false" />
@@ -21,6 +22,7 @@
             <Label id="noticeText" width="744" height="72" color="0x0C0D10FF" horizAlign="center" vertAlign="center"><Font role="font" uri="pkg:/fonts/strong.ttf" size="27" /></Label>
         </Group>
         <Timer id="noticeTime" duration="10" />
+        <Timer id="clipWait" duration="3" />
         <Timer id="settle" duration="0.25" />
         <Timer id="patience" duration="1.5" />
     </children>

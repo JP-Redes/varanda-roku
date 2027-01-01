@@ -142,6 +142,8 @@ mod tests {
             all.extend(guide.steps.iter().map(|s| s.to_string()));
             all.extend(guide.field.iter().flat_map(|(label, example)| [label.to_string(), example.to_string()]));
         }
+        all.extend(crate::services::LOGIN.iter().flat_map(|(label, example)| [label.to_string(), example.to_string()]));
+        all.extend(crate::services::WAYS.map(String::from));
         assert!(all.len() > 150, "só {} textos encontrados", all.len());
         let missing: Vec<_> = all.iter().filter(|text| !table().contains_key(*text)).collect();
         assert!(missing.is_empty(), "sem tradução: {missing:#?}");

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="TrailerView" extends="BaseView">
+    <script type="text/brightscript" uri="TrailerView.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x000000FF" />
+        <Video id="video" width="1920" height="1080" />
+        <Espera id="wait" translation="[960,540]" />
+    </children>
+</component>

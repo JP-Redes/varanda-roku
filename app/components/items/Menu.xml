@@ -13,12 +13,29 @@
     <script type="text/brightscript" uri="pkg:/source/look.brs" />
     <script type="text/brightscript" uri="Menu.brs" />
     <children>
+        <!-- Mantém os nomes legíveis sobre qualquer imagem. -->
+        <Poster uri="pkg:/images/topo.png" width="1920" height="210" blendColor="0x0C0D10FF" />
         <Poster uri="pkg:/images/logo_menu.png" translation="[97,66]" width="205" height="34" />
+        <!-- Uma luz âmbar embaixo do nome marca a seção aberta; o foco é o mesmo retângulo claro dos botões. Os cantos são
+             curtos de propósito: a TV desenha em 720p e achata os mais redondos. -->
+        <Rectangle id="here" height="6" color="0xFFB547FF" visible="false" />
+        <Poster id="mark" uri="pkg:/images/cartao.9.png" translation="[348,54]" height="58" opacity="0" />
         <Group id="tabs" />
+        <Group id="settings" translation="[1514,54]">
+            <Poster id="gearBack" uri="pkg:/images/cartao.9.png" opacity="0" width="58" height="58" />
+            <Poster id="gear" uri="pkg:/images/ic_ajustes.png" translation="[12,12]" width="34" height="34" />
+            <Label id="gearName" translation="[56,0]" height="58" vertAlign="center" opacity="0" />
+        </Group>
         <Avatar id="me" translation="[1596,56]" size="54" round="true" visible="false" />
         <Label id="clock" translation="[1623,54]" width="200" height="58" color="0xFFFFFFFF" horizAlign="right" vertAlign="center" />
-        <Animation id="reveal" duration="0.25" easeFunction="outCubic">
-            <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="settings.opacity" />
+        <Animation id="slide" duration="0.18" easeFunction="outCubic">
+            <Vector2DFieldInterpolator key="[0,1]" keyValue="[[348,54],[348,54]]" fieldToInterp="mark.translation" />
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,0]" fieldToInterp="mark.width" />
+        </Animation>
+        <Animation id="reveal" duration="0.18" easeFunction="outCubic">
+            <Vector2DFieldInterpolator key="[0,1]" keyValue="[[1514,54],[1514,54]]" fieldToInterp="settings.translation" />
+            <FloatFieldInterpolator key="[0,1]" keyValue="[58,58]" fieldToInterp="gearBack.width" />
+            <FloatFieldInterpolator key="[0,1]" keyValue="[0,0]" fieldToInterp="gearName.opacity" />
         </Animation>
         <Timer id="minute" duration="10" repeat="true" />
     </children>

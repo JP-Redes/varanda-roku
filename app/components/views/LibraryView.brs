@@ -4,6 +4,7 @@ sub init()
     end for
     useMenu("biblioteca")
     m.json = ""
+    m.outside = []
     m.cloud.observeField("itemSelected", "onCloud")
     m.grid.content = listRoot()
     m.grid.observeField("itemFocused", "onFocused")
@@ -17,6 +18,18 @@ end sub
 
 sub onShow(unused = invalid as dynamic)
     entries = storeRead("library", [])
+    if pref("libraryFrom") = "" then
+        m.outside = []
+    else if m.task = invalid then
+        m.task = startTask("outsideLibrary", {}, "onOutside")
+    end if
+    known = {}
+    for each entry in entries
+        known[entry.meta.id] = true
+    end for
+    for each meta in m.outside
+        if known[meta.id] = invalid then entries.push({ meta: meta })
+    end for
     if FormatJson(entries) <> m.json then
         m.json = FormatJson(entries)
         root = listRoot()
@@ -39,6 +52,12 @@ sub onShow(unused = invalid as dynamic)
         m.cloud.content = root
     end if
     settleFocus()
+end sub
+
+sub onOutside(event as object)
+    m.outside = event.getData().list
+    if m.menu.hasFocus() or not m.top.active then return
+    onShow()
 end sub
 
 sub settleFocus()

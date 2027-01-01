@@ -11,11 +11,15 @@
     <script type="text/brightscript" uri="pkg:/source/http.brs" />
     <script type="text/brightscript" uri="pkg:/source/addons.brs" />
     <script type="text/brightscript" uri="pkg:/source/store.brs" />
+    <script type="text/brightscript" uri="pkg:/source/prefs.brs" />
     <script type="text/brightscript" uri="pkg:/source/look.brs" />
     <script type="text/brightscript" uri="pkg:/source/services.brs" />
     <script type="text/brightscript" uri="cloud.brs" />
     <script type="text/brightscript" uri="tmdb.brs" />
     <script type="text/brightscript" uri="more.brs" />
+    <script type="text/brightscript" uri="rows.brs" />
+    <script type="text/brightscript" uri="trailer.brs" />
+    <script type="text/brightscript" uri="comments.brs" />
     <script type="text/brightscript" uri="cache.brs" />
     <script type="text/brightscript" uri="blur.brs" />
     <script type="text/brightscript" uri="segments.brs" />
@@ -24,11 +28,16 @@
     <script type="text/brightscript" uri="debrid.brs" />
     <script type="text/brightscript" uri="saved.brs" />
     <script type="text/brightscript" uri="jellyfin.brs" />
+    <script type="text/brightscript" uri="plex.brs" />
+    <script type="text/brightscript" uri="outside.brs" />
+    <script type="text/brightscript" uri="nextup.brs" />
     <script type="text/brightscript" uri="iptv.brs" />
     <script type="text/brightscript" uri="tvaddons.brs" />
     <script type="text/brightscript" uri="epg.brs" />
     <script type="text/brightscript" uri="collections.brs" />
     <script type="text/brightscript" uri="history.brs" />
     <script type="text/brightscript" uri="ratings.brs" />
+    <script type="text/brightscript" uri="captions.brs" />
+    <script type="text/brightscript" uri="advice.brs" />
     <script type="text/brightscript" uri="ApiTask.brs" />
 </component>

@@ -1,8 +1,11 @@
 ' Simkl e Trakt: marcam no histórico da pessoa o que ela terminou de ver. Do Trakt vêm também a lista
 ' "Quero ver" e as listas usadas nas coleções. As chaves de cada site são criadas pela própria pessoa.
-' https://api.simkl.org  https://trakt.docs.apiary.io
+' https://api.simkl.org  https://developer.trakt.tv
+' Desde outubro de 2026 o Trakt não dá mais Client Secret: a entrada por código usa só o Client ID. Quem tem um aplicativo
+' antigo continua mandando as duas chaves.
 
 function historyUrl(site as string, path as string) as string
+    if site = "trakt" and hasPrefix(path, "/oauth/") then return "https://auth.trakt.tv" + path
     if site = "trakt" then return "https://api.trakt.tv" + path
     return "https://api.simkl.com" + path + "?client_id=" + appKeys(site).id + "&app-name=varanda&app-version=" + CreateObject("roAppInfo").GetVersion()
 end function
@@ -22,10 +25,238 @@ function askHistory(site as string, path as string, fields as object) as object
     return sendRequest("POST", historyUrl(site, path), "", body, "application/x-www-form-urlencoded")
 end function
 
-function sendHistory(site as string, token as string, entries as object) as object
-    headers = invalid
-    if site = "trakt" then headers = traktHeaders()
-    return sendRequest("POST", historyUrl(site, "/sync/history"), token, FormatJson(historyBody(site, entries)), "application/json", 15000, headers)
+function siteHeaders(site as string) as object
+    if site = "trakt" then return traktHeaders()
+    return { "User-Agent": "Varanda/" + CreateObject("roAppInfo").GetVersion() }
+end function
+
+' Um pedido na conta do perfil, com o acesso renovado se o site recusar o atual. code 0 sem conta ou sem rede.
+function askSite(site as string, slot as string, method as string, path as string, body = invalid as dynamic, extra = "" as string) as object
+    text = ""
+    kind = ""
+    if body <> invalid then
+        text = FormatJson(body)
+        kind = "application/json"
+    end if
+    reply = { code: 0, json: invalid }
+    for each force in [false, true]
+        token = historyToken(site, slot, force)
+        if token = "" then return reply
+        reply = sendRequest(method, historyUrl(site, path) + extra, token, text, kind, 15000, siteHeaders(site))
+        if reply.code <> 401 then return reply
+    end for
+    return reply
+end function
+
+' ---- Assistindo agora ----
+' Só começo e pausa: um "parou" com 80% ou mais marcaria como visto, e isso o app já faz pelo histórico, aos 90%.
+' https://api.simkl.org/guides/scrobble
+
+sub tellWatching(notices as object)
+    for each notice in notices
+        if notice.paused = true then dropTraktPause(notice)
+        for each site in historySites()
+            path = watchingPath(site, notice.stage)
+            body = watchingBody(site, notice)
+            if path <> "" and body <> invalid and historyAccount(site, notice.slot) <> invalid then
+                extra = ""
+                if site = "simkl" then extra = "&min_progress=90"
+                reply = askSite(site, notice.slot, "POST", path, body, extra)
+                if reply.code = 400 and notice.stage <> "start" and Instr(1, FormatJson(reply.json), "RATE_LIMIT") > 0 then
+                    ' O Simkl recusa dois avisos em 20 segundos, e sem este o título ficaria como "assistindo agora".
+                    sleep(21000)
+                    reply = askSite(site, notice.slot, "POST", path, body, extra)
+                end if
+                print "["; site; "] assistindo="; notice.stage; " "; notice.progress; "% http="; reply.code
+            end if
+        end for
+    end for
+end sub
+
+' Apaga do Trakt o ponto em que o vídeo parou.
+sub dropTraktPause(notice as object)
+    entry = historyEntry("trakt", notice.meta, notice.video, 0)
+    if entry = invalid or historyAccount("trakt", notice.slot) = invalid then return
+    kind = "episodes"
+    if entry.type = "movie" then kind = "movies"
+    reply = askSite("trakt", notice.slot, "GET", "/sync/playback/" + kind + "?page=1&limit=100")
+    for each pause in asList(reply.json)
+        if isMap(pause) and pausedHere(pause, entry) then
+            gone = askSite("trakt", notice.slot, "DELETE", "/sync/playback/" + toText(pause.id))
+            print "[trakt] pausa apagada http="; gone.code
+        end if
+    end for
+end sub
+
+function pausedHere(pause as object, entry as object) as boolean
+    title = pause.movie
+    if entry.type <> "movie" then title = pause.show
+    if not isMap(title) or not isMap(title.ids) or toText(title.ids.imdb) <> entry.id then return false
+    if entry.type = "movie" then return true
+    return isMap(pause.episode) and toInt(pause.episode.season) = entry.season and toInt(pause.episode.number) = entry.episode
+end function
+
+' Visto até o fim: o Simkl retira o aviso a pedido; no Trakt ele vence sozinho.
+function watchingPath(site as string, stage as string) as string
+    if stage = "start" or stage = "pause" then return "/scrobble/" + stage
+    if site = "simkl" then return "/scrobble/cancel"
+    return ""
+end function
+
+function watchingBody(site as string, notice as object) as dynamic
+    entry = historyEntry(site, notice.meta, notice.video, 0)
+    if entry = invalid then return invalid
+    ids = {}
+    ids[entry.site] = entry.id
+    ' Os sites ignoram uma pausa em 0%.
+    progress = notice.progress
+    if notice.stage = "pause" and progress < 1 then progress = 1
+    body = { progress: progress }
+    if entry.type = "movie" then
+        body.movie = { ids: ids }
+    else if entry.site = "imdb" then
+        body.show = { ids: ids }
+        body.episode = { season: entry.season, number: entry.episode }
+    else
+        ' No Kitsu e no MyAnimeList cada temporada é um título.
+        body.anime = { ids: ids }
+        body.episode = { season: 1, number: entry.episode }
+    end if
+    return body
+end function
+
+' ---- Notas da pessoa ----
+
+' A nota de 1 a 10 dada ao título; 0 sem nota. ok false: nenhum site respondeu.
+function myScore(meta as object) as object
+    result = { ok: false, score: 0 }
+    for each site in scoreSites(meta)
+        scores = siteScores(site, meta.type)
+        if scores <> invalid then
+            result.ok = true
+            if result.score = 0 then result.score = toInt(scores[scoreKey(site, meta)])
+        end if
+    end for
+    return result
+end function
+
+function scoreKey(site as string, meta as object) as string
+    who = titleCode(site, meta)
+    return who.site + ":" + who.id
+end function
+
+function scoresKey(site as string, kind as string) as string
+    return "notas1|" + site + "|" + kind + "|" + ownSlot()
+end function
+
+' { código do título: nota }, lido de novo depois de seis horas. invalid sem resposta.
+function siteScores(site as string, kind as string) as dynamic
+    saved = cacheRead(scoresKey(site, kind))
+    if saved <> invalid and cacheAge(saved) < 21600 then return saved.value
+    scores = {}
+    if site = "trakt" then
+        ok = readTraktScores(kind, scores)
+    else
+        ok = readSimklScores(kind, scores)
+    end if
+    if ok then
+        cacheWrite(scoresKey(site, kind), scores, 2592000)
+        return scores
+    end if
+    if saved <> invalid then return saved.value
+    return invalid
+end function
+
+function readTraktScores(kind as string, scores as object) as boolean
+    path = "/sync/ratings/shows"
+    if kind = "movie" then path = "/sync/ratings/movies"
+    for page = 1 to 10
+        reply = askSite("trakt", ownSlot(), "GET", path + "?limit=250&page=" + page.toStr())
+        if reply.code <> 200 or not isArray(reply.json) then return page > 1
+        before = scores.count()
+        addScores(reply.json, scores)
+        ' O site pode dar menos do que o pedido por página, ou a lista inteira de uma vez.
+        if reply.json.count() < 50 or scores.count() = before then exit for
+    end for
+    return true
+end function
+
+function readSimklScores(kind as string, scores as object) as boolean
+    parts = ["shows", "anime"]
+    if kind = "movie" then parts = ["movies", "anime"]
+    for each part in parts
+        reply = askSite("simkl", ownSlot(), "GET", "/sync/ratings/" + part + "/1,2,3,4,5,6,7,8,9,10")
+        if reply.code <> 200 then return false
+        if isMap(reply.json) then
+            for each group in reply.json
+                addScores(asList(reply.json[group]), scores)
+            end for
+        end if
+    end for
+    return true
+end function
+
+sub addScores(list as object, scores as object)
+    for each entry in list
+        if isMap(entry) then
+            title = invalid
+            for each part in ["movie", "show", "anime"]
+                if isMap(entry[part]) then title = entry[part]
+            end for
+            score = toInt(entry.rating, toInt(entry.user_rating))
+            if title <> invalid and isMap(title.ids) and score > 0 then
+                for each name in ["imdb", "kitsu", "mal"]
+                    code = toText(title.ids[name])
+                    if code <> "" then scores[name + ":" + code] = score
+                end for
+            end if
+        end if
+    end for
+end sub
+
+' score 0 retira a nota. failed: os nomes dos sites que não aceitaram.
+function saveScore(meta as object, score as integer) as object
+    result = { score: score, saved: 0, failed: [] }
+    for each site in scoreSites(meta)
+        who = titleCode(site, meta)
+        title = { ids: {} }
+        title.ids[who.site] = who.id
+        path = "/sync/ratings/remove"
+        if score > 0 then
+            path = "/sync/ratings"
+            title.rating = score
+        end if
+        body = {}
+        group = "shows"
+        if meta.type = "movie" then group = "movies"
+        body[group] = [title]
+        reply = askSite(site, ownSlot(), "POST", path, body)
+        ok = reply.code >= 200 and reply.code < 300
+        ' O site responde que deu certo mesmo sem conhecer o título.
+        if ok and score > 0 and isMap(reply.json) and isMap(reply.json.not_found) and asList(reply.json.not_found[group]).count() > 0 then ok = false
+        print "["; site; "] nota http="; reply.code; " aceita="; ok
+        if ok then
+            result.saved = result.saved + 1
+            saved = cacheRead(scoresKey(site, meta.type))
+            if saved <> invalid then
+                scores = saved.value
+                scores.Delete(scoreKey(site, meta))
+                if score > 0 then scores[scoreKey(site, meta)] = score
+                cacheWrite(scoresKey(site, meta.type), scores, 2592000)
+            end if
+        else
+            result.failed.push(historyName(site))
+        end if
+    end for
+    return result
+end function
+
+' Identificação do aplicativo nos pedidos de entrada do Trakt.
+function traktClient(fields as object) as object
+    keys = appKeys("trakt")
+    fields.client_id = keys.id
+    if toText(keys.secret) <> "" then fields.client_secret = keys.secret
+    return fields
 end function
 
 ' O site respondeu que as chaves não servem.
@@ -52,7 +283,7 @@ function startHistory(site as string, keys as string) as object
     if isMap(reply.json) and toText(reply.json.device_code) <> "" then
         json = reply.json
         page = "https://simkl.com/pin"
-        if site = "trakt" then page = "https://trakt.tv/activate"
+        if site = "trakt" then page = "https://auth.trakt.tv/activate"
         page = toText(json.verification_uri, toText(json.verification_url, page))
         link = toText(json.verification_uri_complete, page)
         if site = "trakt" then link = page + "/" + toText(json.user_code)
@@ -69,7 +300,7 @@ function pollHistory(entry as object) as string
     site = entry.service
     if appKeys(site) = invalid then return "keys"
     if site = "trakt" then
-        reply = askHistory(site, "/oauth/device/token", { code: entry.secret, client_id: appKeys(site).id, client_secret: appKeys(site).secret })
+        reply = askHistory(site, "/oauth/device/token", traktClient({ code: entry.secret }))
     else
         reply = askHistory(site, "/oauth2/token", { grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: entry.secret })
     end if
@@ -106,14 +337,14 @@ end function
 function historyToken(site as string, slot as string, force = false as boolean) as string
     account = historyAccount(site, slot)
     if account = invalid then return ""
-    ' O acesso do Simkl dura uma semana; o do Trakt, um dia.
+    ' O acesso dos dois sites dura uma semana.
     margin = 86400
-    if site = "trakt" then margin = 3600
     if not force and toInt(account.until) - margin > nowSeconds() then return account.token
     fields = { grant_type: "refresh_token", refresh_token: toText(account.refresh) }
     path = "/oauth2/token"
     if site = "trakt" then
-        fields.append({ client_id: appKeys(site).id, client_secret: appKeys(site).secret, redirect_uri: "urn:ietf:wg:oauth:2.0:oob" })
+        fields = traktClient(fields)
+        if fields.client_secret <> invalid then fields.redirect_uri = "urn:ietf:wg:oauth:2.0:oob"
         path = "/oauth/token"
     end if
     reply = askHistory(site, path, fields)
@@ -134,7 +365,7 @@ sub leaveHistory(site as string, dropKeys as boolean)
     if account <> invalid then
         saveHistory(site, invalid)
         if site = "trakt" then
-            askHistory(site, "/oauth/revoke", { token: account.token, client_id: appKeys(site).id, client_secret: appKeys(site).secret })
+            askHistory(site, "/oauth/revoke", traktClient({ token: account.token }))
         else
             askHistory(site, "/oauth2/revoke", { token: toText(account.refresh, account.token) })
         end if
@@ -159,17 +390,10 @@ sub pushSite(site as string)
     for each slot in groups
         if not first then sleep(1100)
         first = false
-        token = historyToken(site, slot)
-        if token <> "" then
-            reply = sendHistory(site, token, groups[slot])
-            if reply.code = 401 then
-                token = historyToken(site, slot, true)
-                if token <> "" then reply = sendHistory(site, token, groups[slot])
-            end if
-            print "["; site; "] enviados="; groups[slot].count(); " http="; reply.code
-            ' Pedido que o serviço nunca vai aceitar também sai da fila.
-            if (reply.code >= 200 and reply.code < 300) or reply.code = 400 or reply.code = 420 or reply.code = 422 then forgetHistory(site, groups[slot])
-        end if
+        reply = askSite(site, slot, "POST", "/sync/history", historyBody(site, groups[slot]))
+        print "["; site; "] enviados="; groups[slot].count(); " http="; reply.code
+        ' Pedido que o serviço nunca vai aceitar também sai da fila.
+        if (reply.code >= 200 and reply.code < 300) or reply.code = 400 or reply.code = 420 or reply.code = 422 then forgetHistory(site, groups[slot])
     end for
 end sub
 

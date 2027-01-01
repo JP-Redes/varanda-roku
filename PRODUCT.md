@@ -33,7 +33,7 @@ A experiência Nuvio na Roku: addons do Stremio, perfis e progresso sincronizado
 
 ## Capabilities and Constraints
 
-**Funções:** Início, Filmes, Séries, Explorar, Buscar, Biblioteca, TV ao vivo com guia, página do título, escolha de fonte manual ou automática, player com troca de episódio e pulo de abertura, Assistir junto, perfis, addons, serviços opcionais (Jellyfin, Real-Debrid, TorBox, Premiumize, Trakt, Simkl, MDBList).
+**Funções:** Início, Filmes, Séries, Explorar, Buscar, Biblioteca, TV ao vivo com guia, página do título, escolha de fonte manual ou automática, player com troca de episódio e pulo de abertura, Assistir junto, perfis, addons, serviços opcionais (Jellyfin, Emby, Plex, Real-Debrid, TorBox, Premiumize, Trakt, Simkl, MDBList).
 
 **Limites da Roku:**
 - Não há filtro de desfoque: a capa desfocada é preparada antes, em segundo plano.
@@ -46,7 +46,7 @@ A experiência Nuvio na Roku: addons do Stremio, perfis e progresso sincronizado
 **Regras do código:**
 - O app declara interface em `fhd`. A TV dos testes de cada versão (AOC 43S5195, Roku OS 16) desenha a interface em 720p. O app também funcionou na AOC 40S5045 e na Philco P58CRA, segundo a comunidade.
 - Tamanhos de letra seguem uma escala fechada: 27, 30, 36, 54, 75 e 96. `tests/run.js` recusa outros.
-- Texto de tela passa por `txt("…")`, com o português como chave. Os testes falham se faltar inglês ou espanhol.
+- Texto de tela passa por `txt("…")`, com o português como chave. Os testes falham se faltar um dos 10 arquivos de `app/lang`.
 - Telas e player só podem ser conferidos em uma TV.
 
 **Vocabulário em uso:** addon, fonte, catálogo, fileira, perfil, Continuar assistindo, Assistir junto, Varanda Servidor.
@@ -55,7 +55,7 @@ A experiência Nuvio na Roku: addons do Stremio, perfis e progresso sincronizado
 
 **Fixo:** o nome Varanda, o símbolo (um V branco com uma luz âmbar em cima, que deitado vira o sinal de tocar) e os arquivos em `marca/`, gerados por `tools/make_images.py`.
 
-**Em uso, mas não marcado como fixo:** fundo quase preto e azulado, cinzas neutros e a cor vinda das capas; foco e botão principal em branco; âmbar só para a luz do símbolo, o código da TV, chaves ligadas e velocidade; Outfit no nome e nos títulos do Varanda Servidor e Figtree no resto. Na espera, a luz quica e o V vira o sinal de tocar. Um refinamento deve preservar isso; uma reformulação pedida pode mudar.
+**Em uso, mas não marcado como fixo:** fundo quase preto e azulado, cinzas neutros e a cor vinda das capas; foco e botão principal em branco, que a pessoa pode trocar em **Cor de destaque**; âmbar só para a luz do símbolo, o código da TV, chaves ligadas e velocidade; Outfit no nome e nos títulos do Varanda Servidor e Figtree no resto. Na espera, a luz quica e o V vira o sinal de tocar. Um refinamento deve preservar isso; uma reformulação pedida pode mudar.
 
 **Independência:** projeto sem vínculo com a Nuvio, a Roku ou o TMDB. Nenhuma tela pode sugerir que é oficial.
 
@@ -65,7 +65,7 @@ A experiência Nuvio na Roku: addons do Stremio, perfis e progresso sincronizado
 - Medições em `docs/wiki/Desempenho.md`, de um só modelo de TV, comparando as versões 0.4 e 0.5.
 - Documentação de uso, limites e privacidade em `docs/wiki/`.
 
-O repositório não traz depoimentos, número de usuários nem imprensa: não inventar. Serviços pagos, Trakt, Simkl e Xtream foram testados só com respostas simuladas.
+O repositório não traz depoimentos, número de usuários nem imprensa: não inventar. Serviços pagos, Emby e Plex foram testados só com respostas simuladas.
 
 ## Product Principles
 
@@ -76,4 +76,4 @@ O repositório não traz depoimentos, número de usuários nem imprensa: não in
 
 ## Accessibility & Inclusion
 
-Nenhum padrão formal foi definido. Hoje o app oferece português, inglês e espanhol e escolhe letra clara ou escura conforme a luminosidade do fundo.
+Nenhum padrão formal foi definido. Hoje o app da TV oferece 11 idiomas, e o Varanda Servidor, português, inglês e espanhol. O app escolhe letra clara ou escura conforme a luminosidade do fundo.

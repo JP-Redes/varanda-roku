@@ -72,9 +72,35 @@ end sub
 ' Tudo o que pertence à conta: usado ao sair e quando outra pessoa entra.
 sub clearAccount()
     clearLocal()
-    for each key in ["session", "profiles", "own", "ownAddons", "owner", "collectionsMark"]
+    for each key in ["session", "profiles", "own", "ownAddons", "owner", "collectionsMark", "searches"]
         storeDelete(key)
     end for
+end sub
+
+' ---- Buscas recentes ----
+' As seis últimas de cada perfil, que ficam só nesta TV.
+
+function recentSearches() as object
+    return asList(storeRead("searches", {})[ownSlot()])
+end function
+
+sub noteSearch(query as string)
+    text = query.Trim()
+    if Len(text) < 2 then return
+    list = [text]
+    for each other in recentSearches()
+        ' "Dun" e depois "Duna": quem continuou a digitar quer só a última.
+        if not hasPrefix(LCase(text), LCase(other)) and list.count() < 6 then list.push(other)
+    end for
+    saveSearches(list)
+end sub
+
+sub saveSearches(list as object)
+    all = storeRead("searches", {})
+    if not isMap(all) then all = {}
+    all.Delete(ownSlot())
+    if list.count() > 0 then all[ownSlot()] = list
+    storeWrite("searches", all)
 end sub
 
 ' Trakt e Simkl são de cada perfil: não podem receber o que outra pessoa assiste. As chaves dos aplicativos ficam.
@@ -84,9 +110,13 @@ sub clearHistory()
     end for
 end sub
 
-' Vídeos do servidor Jellyfin da casa e os guardados em um serviço pago: ficam nesta TV e nunca vão para a conta.
+' Vídeos do servidor da casa e os guardados em um serviço pago: ficam nesta TV e nunca vão para a conta.
+function isPersonal(base as string) as boolean
+    return hasPrefix(base, "jellyfin:") or hasPrefix(base, "emby:") or hasPrefix(base, "plex:")
+end function
+
 function isPrivateId(id as string) as boolean
-    return Left(id, 3) = "jf:" or Left(id, 6) = "cloud:"
+    return Left(id, 3) = "jf:" or Left(id, 3) = "eb:" or Left(id, 3) = "px:" or Left(id, 6) = "cloud:"
 end function
 
 ' Como a conta identifica o ponto de um filme ou episódio.
@@ -330,8 +360,139 @@ function loadProgress() as object
     return storeRead("progress", [])
 end function
 
+' O progresso desta TV com o que veio do Trakt, do Simkl ou do MDBList. No mesmo título, vale o mais recente.
+function shownProgress() as object
+    mine = loadProgress()
+    outside = m.global.outside
+    if outside = invalid or outside.slot <> ownSlot() then return mine
+    at = {}
+    for each entry in mine
+        at[entry.meta.id] = toInt(entry.at)
+    end for
+    gone = storeRead("outsideGone", {})
+    list = []
+    for each entry in outside.list
+        id = entry.meta.id
+        if entry.at > toInt(at[id]) and entry.at > toInt(gone[id]) then
+            list.push(entry)
+            at[id] = -1
+        end if
+    end for
+    for each entry in mine
+        if at[entry.meta.id] <> -1 then list.push(entry)
+    end for
+    list.SortBy("at", "r")
+    return firstOf(list, 30)
+end function
+
+' Terminado ou esquecido aqui: a cópia antiga de fora não pode trazê-lo de volta.
+sub hideOutside(id as string)
+    outside = m.global.outside
+    if outside = invalid or hasPrefix(id, "cloud:") then return
+    for each entry in outside.list
+        if entry.meta.id = id then
+            gone = storeRead("outsideGone", {})
+            for each old in gone.keys()
+                if gone.count() > 30 then gone.Delete(old)
+            end for
+            gone[id] = nowSeconds()
+            storeWrite("outsideGone", gone)
+            return
+        end if
+    end for
+end sub
+
+' ---- Próximo episódio ----
+' Quem terminou um episódio encontra o seguinte em Continuar assistindo. A lista fica em m.global.upNext; quem a monta é
+' tasks/nextup.brs, a partir dos vistos, e o player já deixa o próximo ali ao terminar.
+
+' O primeiro ainda não visto depois do último visto. Especiais e o que não estreou ficam de fora.
+function nextAfter(videos as object, marks as string, now as string) as dynamic
+    last = -1
+    for i = 0 to videos.count() - 1
+        if videos[i].season > 0 and isWatched(marks, videos[i]) then last = i
+    end for
+    if last < 0 then return invalid
+    for i = last + 1 to videos.count() - 1
+        video = videos[i]
+        if video.season > 0 then
+            released = toText(video.released)
+            if released <> "" and released > now then return invalid
+            return video
+        end if
+    end for
+    return invalid
+end function
+
+' O episódio em andamento; sem ele, o último visto fora dos especiais.
+function lastSeen(videos as object, marks as string, going as dynamic) as dynamic
+    if going <> invalid then return { season: toInt(going.video.season), episode: toInt(going.video.episode) }
+    last = invalid
+    for each video in videos
+        if video.season > 0 and isWatched(marks, video) then last = { season: video.season, episode: video.episode }
+    end for
+    return last
+end function
+
+' Tudo o que já estreou na temporada foi visto.
+function seasonDone(videos as object, marks as string, season as integer, now as string) as boolean
+    total = 0
+    for each video in videos
+        if video.season = season and not (toText(video.released) <> "" and toText(video.released) > now) then
+            if not isWatched(marks, video) then return false
+            total = total + 1
+        end if
+    end for
+    return total > 0
+end function
+
+function upNextList() as object
+    found = m.global.upNext
+    if found = invalid or found.slot <> ownSlot() then return []
+    return asList(found.list)
+end function
+
+function findUpNext(id as string) as dynamic
+    for each entry in upNextList()
+        if entry.meta.id = id then return entry
+    end for
+    return invalid
+end function
+
+' video invalid: a série não tem próximo episódio por enquanto.
+sub noteUpNext(meta as object, video as dynamic)
+    list = withoutMeta(upNextList(), meta.id)
+    if video <> invalid then list = putFirst({ meta: compactMeta(meta), video: compactVideo(video), position: 0, duration: 0, at: nowSeconds(), up: true }, list, 12)
+    m.global.upNext = { slot: ownSlot(), list: list }
+end sub
+
+' A série sai da fileira até a pessoa ver outro episódio dela.
+sub hideUpNext(id as string)
+    gone = storeRead("nextGone", {})
+    for each old in gone.keys()
+        if gone.count() > 30 then gone.Delete(old)
+    end for
+    gone[id] = marksTime(watchedMarks(id))
+    storeWrite("nextGone", gone)
+    m.global.upNext = { slot: ownSlot(), list: withoutMeta(upNextList(), id) }
+end sub
+
+' O que está pela metade e os próximos episódios, do mais recente ao mais antigo.
+function continueList() as object
+    list = shownProgress()
+    going = {}
+    for each entry in list
+        going[entry.meta.id] = true
+    end for
+    for each entry in upNextList()
+        if going[entry.meta.id] = invalid then list.push(entry)
+    end for
+    list.SortBy("at", "r")
+    return firstOf(list, 30)
+end function
+
 function findProgress(id as string) as dynamic
-    for each entry in loadProgress()
+    for each entry in shownProgress()
         if entry.meta.id = id then return entry
     end for
     return invalid
@@ -339,6 +500,7 @@ end function
 
 sub dropProgress(id as string)
     storeWrite("progress", withoutMeta(loadProgress(), id))
+    hideOutside(id)
 end sub
 
 sub saveProgress(meta as object, video as object, position as integer, duration as integer)
@@ -421,11 +583,51 @@ end sub
 
 ' ---- Início ----
 
+' O que a pessoa mudou nas fileiras: { on: { chave: true/false }, order: [chaves] }.
+function homeTune() as object
+    saved = storeRead("homeRows", {})
+    if not isMap(saved.on) then saved.on = {}
+    return { on: saved.on, order: asList(saved.order) }
+end function
+
+function homeShows(tune as object, key as string, own as boolean) as boolean
+    if tune.on[key] <> invalid then return tune.on[key] = true
+    return own
+end function
+
+' Chave curta de uma fileira: o endereço do addon pode ser enorme e trazer a chave da pessoa.
+function rowKey(parts as object) as string
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(parts.join("|"))
+    digest = CreateObject("roEVPDigest")
+    digest.Setup("md5")
+    return Left(digest.Process(bytes), 8)
+end function
+
+' As fileiras guardadas vêm na ordem da pessoa; as novas, depois delas, na ordem de sempre.
+function orderLines(lines as object, order as object) as object
+    left = {}
+    for each line in lines
+        left[line.key] = line
+    end for
+    out = []
+    for each key in order
+        if left[key] <> invalid then out.push(left[key])
+        left.Delete(key)
+    end for
+    for each line in lines
+        if left[line.key] <> invalid then out.push(line)
+    end for
+    return out
+end function
+
 ' O que muda as fileiras: o perfil, os addons, os serviços e as coleções.
 function homeSignature() as string
-    text = ownSlot() + FormatJson(loadAddons()) + toText(storeRead("collectionsMark", {})[ownSlot()])
-    account = storeRead("jellyfin", invalid)
-    if account <> invalid then text = text + toText(account.url) + toText(account.user)
+    text = ownSlot() + FormatJson(storeRead("homeRows", {})) + FormatJson(loadAddons()) + toText(storeRead("collectionsMark", {})[ownSlot()])
+    for each kind in ["jellyfin", "emby", "plex"]
+        account = storeRead(kind, invalid)
+        if account <> invalid then text = text + kind + toText(account.url) + toText(account.user)
+    end for
     if isMap(storeRead("trakt", {})[ownSlot()]) then text = text + "trakt"
     return text + toText(storeRead("collectionsUrl", ""))
 end function

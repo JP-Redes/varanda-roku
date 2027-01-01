@@ -1,6 +1,6 @@
 ' Canais das listas M3U e dos addons, por grupo.
 sub init()
-    for each id in ["name", "now", "groups", "grid", "tip", "wait", "help", "settle", "peek"]
+    for each id in ["name", "now", "groups", "grid", "tip", "wait", "help", "settle", "peek", "preview", "previewBox", "previewWait"]
         m[id] = m.top.findNode(id)
     end for
     useMenu("aovivo")
@@ -13,6 +13,7 @@ sub init()
     m.settle.observeField("fire", "showGroup")
     m.peek.observeField("fire", "askNow")
     m.help.observeField("chosen", "onHelp")
+    m.previewWait.observeField("fire", "startPreview")
     m.programs = {}
     m.programs.SetModeCaseSensitive()
     m.tip.visible = false
@@ -22,6 +23,9 @@ sub init()
     m.inGrid = false
     m.failed = 0
     m.every = []
+    m.raw = []
+    m.secret = {}
+    m.moving = false
     m.sources = []
     m.source = -1
     m.picking = false
@@ -34,13 +38,29 @@ sub onShow(unused = invalid as dynamic)
         m.lists = lists
         load(false)
     else
+        if m.raw.count() > 0 and tuneMark() <> m.tuneMark then retuneGroups()
+        ' O canal que acabou de ser visto entra em "Vistos há pouco".
+        if m.raw.count() > 0 then refreshGroups()
         settleFocus()
+        if m.inGrid then onChannelFocused()
     end if
+    setupPreview()
     failure = m.global.sourceFailed
     if failure <> invalid and failure.reason <> invalid then
         m.global.sourceFailed = {}
         showDialog(txt("Este canal não abriu"), failure.reason, [txt("Ver os canais")], "onFailRead")
     end if
+end sub
+
+sub onHide(unused = invalid as dynamic)
+    if m.moving then endMove(false)
+    stopPreview()
+end sub
+
+sub onClose(unused = invalid as dynamic)
+    stopPreview()
+    ' A próxima visita pede o PIN de novo.
+    m.global.liveOpen = false
 end sub
 
 sub onFailRead()
@@ -67,6 +87,8 @@ sub load(fresh as boolean)
     m.tip.visible = false
     ' Até os canais chegarem, nenhuma tecla pode achar os da lista anterior.
     m.shown = []
+    m.raw = []
+    stopPreview()
     m.pending = invalid
     m.settle.control = "stop"
     m.groups.content = listRoot()
@@ -85,19 +107,19 @@ end sub
 sub onChannels(event as object)
     showWait(false)
     result = event.getData()
-    m.every = result.list
+    m.raw = result.list
     m.sources = result.sources
     ' A fonte escolhida da última vez, se ainda existir.
     m.source = -1
     for i = 0 to m.sources.count() - 1
         if m.sources[i].count > 0 and m.sources[i].name = toText(storeRead("liveSource", "")) then m.source = i
     end for
-    m.channels = channelsOf(m.source)
+    retune()
     m.failed = result.failed
     ' O guia chega por trás: a tela não espera por ele.
     m.guideTask = startTask("guideLoad", { fresh: m.freshGuide = true }, "onGuide")
     m.freshGuide = false
-    if m.channels.count() = 0 then
+    if m.raw.count() = 0 then
         if m.sources.count() = 0 then
             offerHelp(txt("Entre com o seu provedor, adicione uma lista M3U ou instale um addon com canais."), txt("Adicionar TV ao vivo"))
         else if m.failed > 0 then
@@ -197,9 +219,16 @@ sub leavePicking()
 end sub
 
 sub buildGroups()
-    totals = {}
+    m.entered = invalid
+    fillGroups(m.groups, groupsRoot())
+    m.pending = itemAtIndex(m.groups, m.firstGroup).data
+    m.groups.jumpToItem = m.firstGroup
+    showGroup()
+end sub
+
+function groupsRoot() as object
     ' "Filmes" e "FILMES" são grupos diferentes na lista.
-    totals.SetModeCaseSensitive()
+    totals = exactMap()
     order = []
     for each channel in m.channels
         if totals[channel.group] = invalid then
@@ -208,9 +237,9 @@ sub buildGroups()
         end if
         totals[channel.group] = totals[channel.group] + 1
     end for
-    order.Sort("i")
+    order = groupOrder(order, liveTune())
+    m.groupNames = order
     root = listRoot()
-    favorites = favoriteChannels().count()
     ' As ações ficam no topo, longe dos grupos: uma lista pode ter dezenas deles.
     tools = listSection(root, txt("Opções"))
     if m.sources.count() > 1 then
@@ -226,18 +255,26 @@ sub buildGroups()
     tools.appendChild(listNode(txt("Buscar canal"), "", { data: { kind: "search", name: "" } }))
     tools.appendChild(listNode(txt("Atualizar canais"), "", { data: { kind: "refresh", name: "" } }))
     tools.appendChild(listNode(txt("Gerenciar listas"), "", { data: { kind: "manage", name: "" } }))
+    tools.appendChild(listNode(txt("Ajustes da TV ao vivo"), "", { data: { kind: "prefs", name: "" } }))
     channelGroups = listSection(root, txt("Canais"))
+    favorites = favoriteChannels().count()
     if favorites > 0 then channelGroups.appendChild(groupNode(txt("Favoritos"), favorites, "favorites"))
+    recent = recentChannels().count()
+    if recent > 0 then channelGroups.appendChild(groupNode(txt("Vistos há pouco"), recent, "recent"))
     channelGroups.appendChild(groupNode(txt("Todos"), m.channels.count(), "all"))
     for each name in order
-        channelGroups.appendChild(groupNode(name, totals[name], "group", groupLabel(name)))
+        channelGroups.appendChild(groupNode(name, totals[name], "group", groupTitle(name)))
+    end for
+    for each name in m.secret
+        channelGroups.appendChild(listNode(groupTitle(name), "", { badge: "PIN", dim: true, data: { kind: "secret", name: name } }))
     end for
     m.firstGroup = tools.getChildCount()
-    m.pending = channelGroups.getChild(0).data
-    fillGroups(m.groups, root)
-    m.groups.jumpToItem = m.firstGroup
-    showGroup()
-end sub
+    return root
+end function
+
+function recentChannels() as object
+    return channelsByKey(m.channels, asList(storeRead("iptvRecent", [])))
+end function
 
 function groupNode(name as string, total as integer, kind as string, label = "" as string) as object
     if label = "" then label = name
@@ -261,7 +298,15 @@ end function
 sub onGroupFocused()
     item = itemAtIndex(m.groups, m.groups.itemFocused)
     if item = invalid then return
-    if item.data.kind = "source" or item.data.kind = "guide" or item.data.kind = "search" or item.data.kind = "refresh" or item.data.kind = "manage" then return
+    ' Trancado: nada do grupo anterior fica ao lado dele.
+    if item.data.kind = "secret" then
+        m.settle.control = "stop"
+        if m.group <> "secret" + item.data.name then showChannels([])
+        m.group = "secret" + item.data.name
+        return
+    end if
+    ' Só grupos de canais mudam a grade; as opções esperam o OK.
+    if Instr(1, " source guide search refresh manage prefs secret ", " " + item.data.kind + " ") > 0 then return
     if item.data.kind + item.data.name = m.group then return
     m.pending = item.data
     m.settle.control = "stop"
@@ -274,6 +319,8 @@ sub showGroup()
     m.group = data.kind + data.name
     if data.kind = "favorites" then
         found = favoriteChannels()
+    else if data.kind = "recent" then
+        found = recentChannels()
     else if data.kind = "pick" then
         found = channelsOf(data.at)
     else if data.kind = "all" then
@@ -301,13 +348,17 @@ sub appendChannels()
     nodes = []
     for i = first to m.shown.count() - 1
         if nodes.count() >= 80 then exit for
-        node = CreateObject("roSGNode", "ContentNode")
-        node.title = m.shown[i].name
-        node.hdPosterUrl = m.shown[i].logo
-        nodes.push(node)
+        nodes.push(channelNode(m.shown[i]))
     end for
     if nodes.count() > 0 then m.grid.content.appendChildren(nodes)
 end sub
+
+function channelNode(channel as object) as object
+    node = CreateObject("roSGNode", "ContentNode")
+    node.title = channel.name
+    node.hdPosterUrl = channel.logo
+    return node
+end function
 
 sub onGroupSelected()
     data = itemAtIndex(m.groups, m.groups.itemSelected).data
@@ -316,11 +367,19 @@ sub onGroupSelected()
         load(true)
     else if data.kind = "manage" then
         manageLists()
+    else if data.kind = "prefs" then
+        go("PrefsView", { page: "aovivo" })
+    else if data.kind = "secret" then
+        m.wantedGroup = data.name
+        askLivePin()
     else if data.kind = "source" then
         pickSource()
     else if data.kind = "pick" then
         chooseSource(data.at)
     else if data.kind = "guide" then
+        m.settle.control = "stop"
+        m.pending = guideGroup()
+        showGroup()
         openGuide(0)
     else if data.kind = "search" then
         dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
@@ -357,6 +416,13 @@ sub onSearch()
     end if
 end sub
 
+' Para chegar à opção, o foco passa por outros grupos: vale o último em que a pessoa entrou.
+function guideGroup() as object
+    if m.entered <> invalid then return m.entered
+    if favoriteChannels().count() > 0 then return { kind: "favorites", name: txt("Favoritos") }
+    return { kind: "all", name: txt("Todos") }
+end function
+
 ' A grade recebe os canais do grupo aberto, em volta do que está em foco.
 sub openGuide(at as integer)
     if m.shown.count() = 0 then return
@@ -377,6 +443,7 @@ end function
 
 sub enterGrid()
     if m.shown.count() = 0 then return
+    if m.pending <> invalid and m.pending.kind <> "pick" and m.pending.kind + m.pending.name = m.group then m.entered = m.pending
     m.inGrid = true
     m.tip.visible = true
     m.grid.setFocus(true)
@@ -388,6 +455,7 @@ sub leaveGrid()
     m.tip.visible = false
     m.name.text = ""
     m.now.text = ""
+    stopPreview()
     m.groups.setFocus(true)
 end sub
 
@@ -396,17 +464,20 @@ sub onChannelFocused()
     if at < 0 or at >= m.shown.count() then return
     if at >= m.grid.content.getChildCount() - 24 then appendChannels()
     if not m.inGrid then return
+    if m.moving then
+        if at <> m.moveAt then carry(at)
+        return
+    end if
     showName(m.shown[at])
     showNow()
+    wantPreview()
     m.peek.control = "stop"
     m.peek.control = "start"
 end sub
 
 sub showName(channel as object)
     text = channel.name
-    for each key in asList(storeRead("iptvFavorites", []))
-        if key = channelKey(channel) then text = text + txt("     Favorito")
-    end for
+    if isFavorite(channel) then text = text + txt("     Favorito")
     ' Com tudo junto, diz de onde é cada canal.
     if m.source < 0 and not m.picking and m.sources.count() > 1 then text = text + "     " + m.sources[channel.source].name
     m.name.font = face("strong", 36, text)
@@ -415,6 +486,10 @@ end sub
 
 ' O player recebe só os vizinhos, para trocar de canal sem copiar a lista inteira.
 sub onChannel()
+    if m.moving then
+        endMove(true)
+        return
+    end if
     near = nearby(m.grid.itemSelected)
     params = liveParams(near.list, near.at)
     params.dryRun = m.top.params.dryRun = true
@@ -440,20 +515,21 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if m.menu.hasFocus() or m.help.visible then return menuKey(key)
     if m.inGrid then
-        if key = "back" or key = "left" then
+        if m.moving then
+            if key = "back" then endMove(false)
+            return true
+        else if key = "back" or key = "left" then
             leaveGrid()
             return true
         else if key = "options" then
-            channel = m.shown[m.grid.itemFocused]
-            if channel = invalid then return true
-            added = toggleFavorite(channel)
-            showName(channel)
-            if added then announce(txt("Favorito")) else announce(txt("Tirado dos favoritos"))
-            refreshFavorites()
+            openOptions()
             return true
         end if
     else if key = "right" then
         enterGrid()
+        return true
+    else if key = "options" then
+        openOptions()
         return true
     else if key = "back" and m.picking then
         leavePicking()
@@ -461,19 +537,3 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return menuKey(key)
 end function
-
-' O grupo Favoritos nasce, some e muda de total sem redesenhar os outros.
-sub refreshFavorites()
-    if m.picking then return
-    root = m.groups.content
-    at = m.firstGroup
-    first = root.getChild(at)
-    total = favoriteChannels().count()
-    if first.data.kind = "favorites" then root.removeChildIndex(at)
-    if total > 0 then root.insertChild(groupNode(txt("Favoritos"), total, "favorites"), at)
-    ' O título do grupo acompanha o primeiro item dele.
-    if first.data.kind = "favorites" and total = 0 then root.replaceChild(groupNode(txt("Todos"), m.channels.count(), "all"), at)
-    if first.data.kind <> "favorites" and total > 0 then root.replaceChild(groupNode(txt("Todos"), m.channels.count(), "all"), at + 1)
-    root.getChild(at).section = txt("Canais")
-    fitRows(m.groups, root)
-end sub

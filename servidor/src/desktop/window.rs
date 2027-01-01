@@ -71,7 +71,10 @@ enum Action {
     Guide(usize),
     Site(usize),
     Enter(IpAddr, String),
+    /// A caixa em foco no guia aberto.
     Entry(usize),
+    /// Troca entre o link e as caixas do provedor.
+    Way(bool),
     SendEntry(usize),
     Approve(String),
     Copy(String),
@@ -171,7 +174,8 @@ struct App {
     guide: Option<usize>,
     /// Guia e código que a tela já rolou para mostrar.
     shown_guide: String,
-    entry: String,
+    entry: [String; 3],
+    login_way: bool,
     /// Serviço enviado por último: o aviso da TV aparece nele.
     sent: Option<usize>,
     desk_note: String,
@@ -277,7 +281,8 @@ pub fn run(launch: Launch) {
             desk: Desk::new(&std::env::var("COMPUTERNAME").unwrap_or_else(|_| txt("Computador").into())),
             guide: None,
             shown_guide: String::new(),
-            entry: String::new(),
+            entry: Default::default(),
+            login_way: false,
             sent: None,
             desk_note: String::new(),
             manual: false,
@@ -692,7 +697,7 @@ impl App {
                 Event::Sent(at, received) => {
                     self.desk_note.clear();
                     if received && self.guide == Some(at) {
-                        self.entry.clear();
+                        self.entry = Default::default();
                     } else if !received {
                         self.desk_note = txt("A TV não recebeu. Deixe a tela Serviços aberta nela e tente de novo.").into();
                     }
@@ -1017,12 +1022,13 @@ impl App {
     }
 
     fn character(&mut self, unit: u32) {
-        if matches!(self.focus, Some(Action::Entry(_))) {
+        if let Some(Action::Entry(slot)) = self.focus {
+            let entry = &mut self.entry[slot];
             match char::from_u32(unit) {
                 Some('\u{8}') => {
-                    self.entry.pop();
+                    entry.pop();
                 }
-                Some(c) if !c.is_control() && self.entry.len() < 2000 => self.entry.push(c),
+                Some(c) if !c.is_control() && entry.len() < 2000 => entry.push(c),
                 _ => {}
             }
             return self.redraw();
@@ -1054,9 +1060,9 @@ impl App {
                     let pasted = units.filter_map(|u| char::from_u32(u32::from(u))).filter(|c| !c.is_control());
                     if self.focus == Some(Action::Field) {
                         self.typed = pasted.filter(|c| c.is_ascii_digit() || *c == '.').take(15).collect();
-                    } else {
+                    } else if let Some(Action::Entry(slot)) = self.focus {
                         // Colar troca o que havia: são endereços e chaves inteiros.
-                        self.entry = pasted.collect::<String>().trim().into();
+                        self.entry[slot] = pasted.collect::<String>().trim().into();
                     }
                     GlobalUnlock(memory);
                 }
@@ -1161,9 +1167,16 @@ impl App {
             }
             Action::Guide(at) => {
                 self.guide = if self.guide == Some(at) { None } else { Some(at) };
-                self.entry.clear();
+                self.entry = Default::default();
+                self.login_way = false;
                 self.desk_note.clear();
                 self.shown_guide.clear();
+            }
+            Action::Way(login) => {
+                self.login_way = login;
+                self.desk_note.clear();
+                self.focus = Some(Action::Entry(0));
+                self.entry = Default::default();
             }
             Action::Site(at) => {
                 launch(GUIDES[at].site.1, "");
@@ -1179,15 +1192,17 @@ impl App {
             }
             Action::SendEntry(at) => {
                 let guide = &GUIDES[at];
+                let login = guide.has_login() && self.login_way;
+                let text = if login { services::join_login(&self.entry) } else { Some(self.entry[0].trim().to_string()).filter(|text| guide.field.is_none() || !text.is_empty()) };
                 if self.desk.state().board.is_none() {
                     self.desk_note = txt("Para enviar, escolha primeiro a sua TV, no alto desta tela.").into();
-                } else if guide.field.is_some() && self.entry.trim().is_empty() {
-                    self.desk_note = txt("Preencha o campo antes de enviar.").into();
-                } else {
+                } else if let Some(text) = text {
                     self.sent = Some(at);
                     self.desk_note.clear();
-                    let (desk, text) = (Arc::clone(&self.desk), self.entry.clone());
+                    let desk = Arc::clone(&self.desk);
                     self.work(move || Event::Sent(at, desk.send(guide.id, &text)));
+                } else {
+                    self.desk_note = if login { txt("Preencha todos os campos antes de enviar.") } else { txt("Preencha o campo antes de enviar.") }.into();
                 }
             }
             Action::Download => {
@@ -1680,10 +1695,26 @@ impl App {
         self.button(c, Rect::new(left, y, site, 40.0), txt(guide.site.0), 14.5, Look::Outline, Action::Site(at));
         if let Some((label, example)) = guide.field {
             y += 54.0;
-            c.line(txt(label), Rect::new(left, y, inner, 20.0), 14.5, Face::Strong, WHITE, Align::Left);
-            y += 26.0;
-            let entry = self.entry.clone();
-            self.field(c, Rect::new(left, y, inner - 96.0, 42.0), BASE, &entry, txt(example), Action::Entry(at));
+            if guide.has_login() {
+                let half = (inner - 8.0) / 2.0;
+                for (i, name) in services::WAYS.iter().enumerate() {
+                    let look = if self.login_way == (i == 1) { Look::Filled } else { Look::Outline };
+                    self.button(c, Rect::new(left + (half + 8.0) * i as f32, y, half, 38.0), txt(name), 13.5, look, Action::Way(i == 1));
+                }
+                y += 52.0;
+            }
+            let boxes = if guide.has_login() && self.login_way { &services::LOGIN[..] } else { &[(label, example)][..] };
+            for (slot, (label, example)) in boxes.iter().enumerate() {
+                if slot > 0 {
+                    y += 54.0;
+                }
+                c.line(txt(label), Rect::new(left, y, inner, 20.0), 14.5, Face::Strong, WHITE, Align::Left);
+                y += 26.0;
+                let entry = self.entry[slot].clone();
+                // O botão Enviar fica ao lado da última caixa.
+                let width = if slot + 1 == boxes.len() { inner - 96.0 } else { inner };
+                self.field(c, Rect::new(left, y, width, 42.0), BASE, &entry, txt(example), Action::Entry(slot));
+            }
             self.button(c, Rect::new(left + inner - 86.0, y, 86.0, 42.0), txt("Enviar"), 14.5, Look::Filled, Action::SendEntry(at));
             y += 42.0;
         } else {

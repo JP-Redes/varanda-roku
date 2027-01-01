@@ -2,6 +2,13 @@ sub init()
     m.global.addFields({ manifests: {}, blur: { uri: "", file: "", keep: "" } })
     m.global.addField("syncRequest", "string", true)
     m.global.addFields({ syncBusy: false, syncHold: false })
+    ' Quantos episódios seguidos abriram sozinhos.
+    m.global.addFields({ streak: 0, liveOpen: false, accent: toText(pref("accent")) })
+    m.global.observeField("accent", "paintDialogs")
+    ' { slot, list }: o que ficou pela metade em outros aparelhos (tasks/outside.brs).
+    m.global.addField("outside", "assocarray", false)
+    ' O mesmo formato, com o próximo episódio das séries vistas (tasks/nextup.brs).
+    m.global.addField("upNext", "assocarray", false)
     m.global.observeField("syncRequest", "onSyncRequest")
     m.global.observeField("syncHold", "onSyncHold")
     m.global.addField("torrentSession", "string", false)
@@ -12,6 +19,10 @@ sub init()
     m.global.observeField("playReport", "onPlayReport")
     m.global.addField("historyRequest", "boolean", true)
     m.global.observeField("historyRequest", "onHistoryRequest")
+    ' O que o player está tocando, para o Trakt e o Simkl (watchingNotice, em source/services.brs).
+    m.notices = []
+    m.global.addField("watching", "assocarray", true)
+    m.global.observeField("watching", "onWatching")
     m.global.addField("partyTask", "node", false)
     m.global.addField("partyOrder", "integer", false)
     m.global.addField("languageChanged", "boolean", true)
@@ -32,17 +43,106 @@ sub init()
     m.queued = ""
     openView("HomeView", {})
     ' O início já carrega por trás; a sincronização espera a escolha do perfil.
-    if signedIn() then openView("ProfilesView", { startup: true })
+    if signedIn() then
+        if knownProfile() then m.global.syncRequest = "sync" else openView("ProfilesView", { startup: true })
+    end if
     m.updateTask = CreateObject("roSGNode", "ApiTask")
     m.updateTask.action = "update"
     m.updateTask.params = { force: false }
     m.updateTask.observeField("result", "onUpdateChecked")
     m.updateTask.control = "run"
     onHistoryRequest()
+    m.remindTime = m.top.createChild("Timer")
+    m.remindTime.duration = 30
+    m.remindTime.repeat = true
+    m.remindTime.observeField("fire", "onHalfMinute")
+    m.remindTime.control = "start"
     startAutopilot()
 end sub
 
-' Avisos ao Jellyfin, um de cada vez e na ordem: um "parou" não pode chegar antes do último ponto.
+' Entrar direto no último perfil: só se a pessoa pediu e ele não tem PIN.
+function knownProfile() as boolean
+    profile = currentProfile()
+    return pref("rememberProfile") = true and profile <> invalid and profile.locked <> true
+end function
+
+' ---- Modo ambiente ----
+
+sub checkAmbient()
+    minutes = toInt(pref("ambient"))
+    if minutes = 0 or m.introEnded <> true or m.top.dialog <> invalid or m.leaving <> invalid then return
+    if CreateObject("roDeviceInfo").TimeSinceLastKeypress() < minutes * 60 then return
+    ' Só sobre telas de escolher: um vídeo, um código à espera ou uma configuração não podem sumir.
+    if Instr(1, " HomeView DetailView LibraryView ExploreView FolderView PersonView SearchView ", " " + m.stack.peek().subtype() + " ") = 0 then return
+    list = []
+    rows = m.stack[0].findNode("rows").content
+    for i = 0 to rows.getChildCount() - 1
+        for j = 0 to rows.getChild(i).getChildCount() - 1
+            meta = rows.getChild(i).getChild(j).data
+            if j < 8 and toText(meta.background) <> "" and toText(meta.name) <> "" then list.push({ name: meta.name, background: meta.background })
+        end for
+    end for
+    if list.count() > 0 then openView("AmbientView", { list: shuffled(list) })
+end sub
+
+function shuffled(list as object) as object
+    for i = list.count() - 1 to 1 step -1
+        other = Rnd(i + 1) - 1
+        kept = list[i]
+        list[i] = list[other]
+        list[other] = kept
+    end for
+    return list
+end function
+
+' ---- Lembretes de programas ----
+
+sub onHalfMinute()
+    checkAmbient()
+    checkReminders()
+end sub
+
+sub checkReminders()
+    list = asList(storeRead("reminders", []))
+    ' Um diálogo aberto ou a abertura do app têm a vez; o lembrete espera.
+    if list.count() = 0 or m.top.dialog <> invalid or m.introEnded <> true then return
+    turn = nextReminder(list, nowSeconds())
+    if turn.left.count() <> list.count() then storeWrite("reminders", turn.left)
+    if turn.due = invalid then return
+    m.due = turn.due
+    m.focusBefore = focusedNode()
+    dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    dialog.title = m.due.title
+    dialog.message = [txt("Começa às ") + clockOf(m.due.start) + txt(", em ") + m.due.channel.name + "."]
+    dialog.buttons = [txt("Assistir"), txt("Agora não")]
+    dialog.observeField("buttonSelected", "onReminder")
+    dialog.observeField("wasClosed", "onReminderClosed")
+    m.top.dialog = dialog
+end sub
+
+function focusedNode() as object
+    node = m.top
+    while node.focusedChild <> invalid and not node.focusedChild.isSameNode(node)
+        node = node.focusedChild
+    end while
+    return node
+end function
+
+sub onReminder()
+    m.openDue = m.top.dialog.buttonSelected = 0
+    m.top.dialog.close = true
+end sub
+
+sub onReminderClosed()
+    if m.openDue = true then
+        m.openDue = false
+        navigate({ pop: 9, to: "PlayerView", params: liveParams([m.due.channel], 0) })
+    else if m.focusBefore <> invalid then
+        m.focusBefore.setFocus(true)
+    end if
+end sub
+
+' Avisos ao servidor da pessoa, um de cada vez e na ordem: um "parou" não pode chegar antes do último ponto.
 sub onPlayReport()
     if m.reports = invalid then m.reports = []
     m.reports.push(m.global.playReport)
@@ -53,7 +153,7 @@ sub sendReport()
     m.reportTask = invalid
     if m.reports.count() = 0 then return
     m.reportTask = CreateObject("roSGNode", "ApiTask")
-    m.reportTask.action = "jellyfinReport"
+    m.reportTask.action = "serverReport"
     m.reportTask.params = m.reports.shift()
     m.reportTask.observeField("state", "onReported")
     m.reportTask.control = "run"
@@ -63,13 +163,27 @@ sub onReported(event as object)
     if event.getData() = "stop" then sendReport()
 end sub
 
+' O player pode já ter fechado quando o aviso sai. Do mesmo vídeo, só o último interessa.
+sub onWatching()
+    notice = m.global.watching
+    kept = []
+    for each other in m.notices
+        if other.video.id <> notice.video.id then kept.push(other)
+    end for
+    kept.push(notice)
+    m.notices = kept
+    onHistoryRequest()
+end sub
+
 ' Um envio por vez: dois ao mesmo tempo renovariam a mesma chave e um derrubaria o outro.
 sub onHistoryRequest()
-    if historyQueue("simkl").count() + historyQueue("trakt").count() = 0 then return
+    if m.notices.count() + historyQueue("simkl").count() + historyQueue("trakt").count() = 0 then return
     m.historyAgain = m.historyTask <> invalid
     if m.historyAgain then return
     m.historyTask = CreateObject("roSGNode", "ApiTask")
     m.historyTask.action = "historyPush"
+    m.historyTask.params = { notices: m.notices }
+    m.notices = []
     m.historyTask.observeField("result", "onHistoryPushed")
     m.historyTask.control = "run"
 end sub
@@ -154,7 +268,7 @@ end function
 sub paintDialogs()
     palette = CreateObject("roSGNode", "RSGPalette")
     palette.colors = {
-        DialogBackgroundColor: "0x1A1D24FF", DialogItemColor: corClara(), DialogTextColor: corClara(), DialogFocusColor: corClara()
+        DialogBackgroundColor: "0x1A1D24FF", DialogItemColor: corClara(), DialogTextColor: corClara(), DialogFocusColor: corFoco()
         DialogFocusItemColor: corTinta(), DialogSecondaryTextColor: corSuave(), DialogSecondaryItemColor: "0xFFFFFF40"
         DialogInputFieldColor: "0xFFFFFF2E", DialogKeyboardColor: "0xFFFFFF1F", DialogFootprintColor: "0xFFFFFF4D"
     }
@@ -308,7 +422,7 @@ function makeView(name as string) as object
     view.visible = false
     m.stage.appendChild(view)
     view.observeField("nav", "onNav")
-    if name = "ProfilesView" or (name = "HomeView" and not signedIn()) then view.observeField("ready", "onHomeReady")
+    if name = "ProfilesView" or (name = "HomeView" and (not signedIn() or knownProfile())) then view.observeField("ready", "onHomeReady")
     m.stack.push(view)
     return view
 end function
@@ -330,7 +444,10 @@ end sub
 
 ' nav: {to, params, pop}. Sem "to", apenas volta.
 sub onNav(event as object)
-    nav = event.getData()
+    navigate(event.getData())
+end sub
+
+sub navigate(nav as object)
     count = toInt(nav.pop)
     if nav.to = invalid and count = 0 then count = 1
     closed = invalid

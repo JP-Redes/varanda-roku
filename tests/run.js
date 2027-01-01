@@ -33,7 +33,7 @@ const util = fs.readFileSync(app("source/util.brs"), "utf8");
 const utilFile = path.join(temp, "util.brs");
 fs.writeFileSync(utilFile, util.replace(/^function appLanguage\([\s\S]*?^end function/m, 'function appLanguage() as string\n    return "pt"\nend function'));
 
-const shared = [utilFile, httpFile, app("source/look.brs"), app("source/addons.brs"), app("source/store.brs"), app("source/services.brs"), app("components/tasks/debrid.brs"), app("components/tasks/saved.brs"), app("components/tasks/jellyfin.brs"), app("components/tasks/iptv.brs"), app("components/tasks/tvaddons.brs"), app("components/tasks/blur.brs"), app("components/tasks/epg.brs"), app("components/tasks/collections.brs"), app("components/tasks/history.brs"), app("components/tasks/ratings.brs"), app("components/tasks/update.brs"), app("source/party.brs"), app("components/tasks/room.brs"), app("components/tasks/PartyTask.brs"), cloudFile, pairFile, path.join(__dirname, "base.brs")];
+const shared = [utilFile, httpFile, app("source/look.brs"), app("source/addons.brs"), app("source/store.brs"), app("source/prefs.brs"), app("source/prefpages.brs"), app("components/tasks/captions.brs"), app("components/tasks/advice.brs"), app("source/services.brs"), app("source/live.brs"), app("components/tasks/debrid.brs"), app("components/tasks/saved.brs"), app("components/tasks/jellyfin.brs"), app("components/tasks/plex.brs"), app("components/tasks/outside.brs"), app("components/tasks/trailer.brs"), app("components/tasks/iptv.brs"), app("components/tasks/tvaddons.brs"), app("components/tasks/blur.brs"), app("components/tasks/epg.brs"), app("components/tasks/collections.brs"), app("components/tasks/history.brs"), app("components/tasks/more.brs"), app("components/tasks/comments.brs"), app("components/tasks/ratings.brs"), app("components/tasks/update.brs"), app("source/party.brs"), app("components/tasks/room.brs"), app("components/tasks/PartyTask.brs"), cloudFile, pairFile, path.join(__dirname, "base.brs")];
 
 // Escala de letras descrita em look.brs.
 const scale = new Set([27, 30, 36, 54, 75, 96]);
@@ -86,7 +86,10 @@ for (const name of fs.readdirSync(path.join(root, "app"), { recursive: true })) 
 }
 const ends = (text) => [text.match(/^\s*/)[0], text.match(/\s*$/)[0]].join("|");
 const untold = [];
-for (const language of ["en", "es"]) {
+const languages = fs.readdirSync(app("lang")).map((name) => name.replace(".json", ""));
+const offered = [...fs.readFileSync(utilFile, "utf8").match(/^function appLanguages\([\s\S]*?^end function/m)[0].matchAll(/\["(\w\w)", /g)].map(([, code]) => code);
+if (offered.filter((code) => code !== "pt").sort().join() !== languages.sort().join()) untold.push(`idiomas da tela: ${offered}; arquivos: ${languages}`);
+for (const language of languages) {
     const known = JSON.parse(fs.readFileSync(app(`lang/${language}.json`), "utf8"));
     for (const words of spoken) {
         if (known[words] === undefined) untold.push(`${language}: falta "${words}"`);

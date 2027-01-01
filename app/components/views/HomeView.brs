@@ -1,5 +1,5 @@
 sub init()
-    for each id in ["wait", "info", "title", "facts", "about", "rows", "help", "notice", "noticeText", "noticeTime", "settle", "patience", "retryTip", "noticeBack"]
+    for each id in ["wait", "info", "title", "facts", "about", "rows", "help", "notice", "noticeText", "noticeTime", "settle", "patience", "retryTip", "noticeBack", "clip", "clipWait"]
         m[id] = m.top.findNode(id)
     end for
     m.rows.rowLabelFont = face("strong", 36)
@@ -19,6 +19,9 @@ sub init()
     m.shown = 0
     m.noticed = false
     m.patience.observeField("fire", "onPatience")
+    m.clipWait.observeField("fire", "askClip")
+    m.clip.observeField("state", "onClipState")
+    m.accent = m.global.accent
     m.focusId = ""
     m.waiting = false
     m.settling = false
@@ -40,6 +43,10 @@ sub onShow(unused = invalid as dynamic)
         m.signature = ""
     end if
     signature = homeSignature()
+    if m.accent <> m.global.accent then
+        m.accent = m.global.accent
+        m.signature = ""
+    end if
     if signature <> m.signature then
         m.signature = signature
         reload()
@@ -51,10 +58,14 @@ sub onShow(unused = invalid as dynamic)
     m.menu.callFunc("refresh")
     settleFocus()
     showNotice()
+    waitClip()
+    askOutside()
+    askNext()
 end sub
 
 sub onHide(unused = invalid as dynamic)
     hideNotice()
+    stopClip()
 end sub
 
 function hasContent() as boolean
@@ -76,8 +87,9 @@ sub onSynced(unused = invalid as dynamic)
         m.signature = homeSignature()
         reload()
     else
-        refreshContinue(true)
+        mergeContinue()
     end if
+    if m.top.active then askNext()
     m.menu.callFunc("refresh")
     if m.top.active and not m.menu.hasFocus() then settleFocus()
 end sub
@@ -208,7 +220,7 @@ end sub
 ' keep: a mudança veio da conta; quem está em outra fileira continua nela.
 sub refreshContinue(keep = false as boolean)
     entries = []
-    if m.place = "home" then entries = loadProgress()
+    if m.place = "home" then entries = continueList()
     json = FormatJson(entries)
     if json = m.continueJson then return
     m.continueJson = json
@@ -240,7 +252,9 @@ sub refreshContinue(keep = false as boolean)
             node.progress = entry.position / entry.duration
             node.addFields({ left: txt("Restam ") + formatClock(entry.duration - entry.position) })
         end if
-        if entry.duration > 0 and node.progress < 0.02 then node.progress = 0.02
+        if entry.up = true then node.addFields({ left: txt("Próximo episódio") })
+        if entry.duration <= 0 and entry.share <> invalid then node.progress = entry.share
+        if node.progress > 0 and node.progress < 0.02 then node.progress = 0.02
         row.appendChild(node)
     end for
     content.insertChild(row, 0)
@@ -278,6 +292,7 @@ sub onFocused()
     if row.hasField("catalog") and row.catalog.paged and path[1] >= row.getChildCount() - 8 then loadMore(row)
     ' A Roku repete este aviso a cada fileira que chega. Só reage se o título mudou de fato.
     if item.data.id = m.focusId then return
+    stopClip()
     m.focusId = item.data.id
     if item.data.more = true then
         ' O cartão do fim da fileira não é um título.
@@ -362,6 +377,94 @@ sub reveal()
     m.patience.control = "stop"
     if not m.title.visible and not m.titleArt.visible then m.title.visible = true
     glide(m.info, "opacity", m.info.opacity, 1.0, 0.3)
+    waitClip()
+end sub
+
+' O próximo episódio das séries: procura de novo quando a lista de vistos muda ou a cada seis horas.
+sub askNext()
+    if m.place <> "home" then return
+    mark = ownSlot() + FormatJson(storeRead("watched", {}))
+    if m.nextMark = mark and m.nextClock.TotalSeconds() < 21600 then return
+    m.nextMark = mark
+    m.nextClock = CreateObject("roTimespan")
+    m.nextTask = startTask("nextUp", {}, "onNext")
+end sub
+
+sub onNext(event as object)
+    result = event.getData()
+    print "[proximos] series="; result.list.count()
+    m.global.upNext = result
+    mergeContinue()
+end sub
+
+' O que a pessoa deixou pela metade em outro aparelho, a cada dez minutos no máximo.
+sub askOutside()
+    site = pref("continueFrom")
+    mark = site + ownSlot()
+    if site = "" and m.global.outside <> invalid then
+        m.global.outside = invalid
+        refreshContinue(true)
+    end if
+    if site = "" or (m.outsideMark = mark and m.outsideClock.TotalSeconds() < 600) then return
+    m.outsideMark = mark
+    m.outsideClock = CreateObject("roTimespan")
+    m.outsideTask = startTask("outsideProgress", {}, "onOutside")
+end sub
+
+sub onOutside(event as object)
+    result = event.getData()
+    print "[fora] ok="; result.ok; " titulos="; result.list.count()
+    if not result.ok then return
+    m.global.outside = result
+    mergeContinue()
+end sub
+
+' A fileira muda com a tela aberta. Se ela for a primeira a chegar, toma o foco como qualquer outra.
+sub mergeContinue()
+    empty = m.rows.content.getChildCount() = 0
+    refreshContinue(true)
+    if not empty or m.rows.content.getChildCount() = 0 then return
+    showWait(false)
+    m.help.visible = false
+    if not m.top.ready then m.top.ready = true
+    takeFocus()
+end sub
+
+' ---- Trailer do título em foco ----
+
+sub waitClip()
+    if pref("posterTrailer") = "" or not m.top.active or m.item = invalid then return
+    m.clipWait.control = "stop"
+    m.clipWait.control = "start"
+end sub
+
+sub askClip()
+    meta = m.item.data
+    if not m.rows.isInFocusChain() or (meta.type <> "movie" and meta.type <> "series") then return
+    m.clipId = meta.id
+    m.clipTask = startTask("titleTrailer", { meta: meta }, "onClip")
+end sub
+
+sub onClip(event as object)
+    found = event.getData()
+    if found.url = "" or found.id <> m.focusId or not m.top.active or not m.rows.isInFocusChain() then return
+    m.clip.setHttpAgent(CreateObject("roHttpAgent"))
+    m.clip.content = playable(found, invalid)
+    m.clip.mute = pref("posterTrailer") <> "som"
+    m.clip.control = "play"
+end sub
+
+' O vídeo só cobre a imagem quando já tem o que mostrar.
+sub onClipState()
+    m.clip.visible = m.clip.state = "playing"
+end sub
+
+sub stopClip()
+    m.clipWait.control = "stop"
+    if m.clipTask <> invalid then m.clipTask.unobserveField("result")
+    m.clipTask = invalid
+    if m.clip.state = "playing" or m.clip.state = "buffering" then m.clip.control = "stop"
+    m.clip.visible = false
 end sub
 
 ' Dados do addon com os textos em português, se já chegaram.

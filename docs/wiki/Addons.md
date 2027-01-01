@@ -19,7 +19,7 @@ Um addon da internet não pode apontar vídeos ou legendas para aparelhos da sua
 | Catálogos e busca | Sim |
 | Detalhes e episódios | Sim |
 | Fontes `http` e `https` diretas | Sim |
-| Legendas | Sim, em português, inglês e espanhol |
+| Legendas | Sim, nos idiomas preferidos em **Ajustes > Áudio e legendas** |
 | Canais ao vivo | Sim, em **TV ao vivo** |
 | Torrent | Com o Varanda Servidor ou um serviço pago. Veja [Torrents](#torrents) |
 | Usenet, YouTube, links externos | Não. Veja [Limitações](Limitações) |

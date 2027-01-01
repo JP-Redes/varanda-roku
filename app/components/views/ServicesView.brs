@@ -1,4 +1,4 @@
-' Serviços opcionais: Jellyfin, listas de TV ao vivo, Trakt, Simkl, notas do MDBList e os serviços pagos de torrent.
+' Serviços opcionais: Jellyfin, Emby, Plex, listas de TV ao vivo, Trakt, Simkl, notas do MDBList e os serviços pagos de torrent.
 sub init()
     for each id in ["about", "list", "place", "side", "sideTitle", "sideText", "phone", "phoneTitle", "phonePaper", "phonePin", "phoneAddress", "login", "loginTitle", "loginLead", "loginPaper", "loginCode", "loginPage", "poll"]
         m[id] = m.top.findNode(id)
@@ -68,12 +68,14 @@ end function
 sub build()
     root = listRoot()
     group = listSection(root, txt("Vídeos e canais"))
-    account = jellyfinAccount()
-    if account = invalid then
-        addService(group, "Jellyfin", txt("Conectar"), txt("Filmes e séries do seu próprio servidor, junto com os addons."), { action: "jellyfin" })
-    else
-        addService(group, "Jellyfin", txt("Conectado"), joinText([account.server, account.name], "     ") + Chr(10) + txt("OK para testar ou desconectar."), { action: "jellyfinOn" })
-    end if
+    for each kind in serverKinds()
+        account = serverAccount(kind)
+        if account = invalid then
+            addService(group, serverName(kind), txt("Conectar"), txt("Filmes e séries do seu próprio servidor, junto com os addons."), { action: kind })
+        else
+            addService(group, serverName(kind), txt("Conectado"), joinText([account.server, account.name], "     ") + Chr(10) + txt("OK para testar ou desconectar."), { action: kind + "On", server: kind })
+        end if
+    end for
     addService(group, txt("TV ao vivo"), iptvLists().count().toStr() + txt(" de 5"), txt("Lista M3U, ou servidor, usuário e senha do seu provedor (Xtream). OK para adicionar."), { action: "iptv" })
     for each url in iptvLists()
         addService(group, listName(url), txt("Conectado"), txt("Os canais aparecem em TV ao vivo, no menu do Início. OK para remover."), { action: "iptvOn", url: url })
@@ -82,11 +84,16 @@ sub build()
         if toText(storeRead("iptvGuide", "")) = "" then
             addService(group, txt("Endereço do guia"), txt("Automático"), txt("A programação vem do provedor ou da lista. Se faltar, informe um endereço XMLTV."), { action: "guide" })
         else
-            addService(group, txt("Endereço do guia"), txt("Conectado"), txt("Endereço XMLTV de ") + hostOf(storeRead("iptvGuide", "")) + txt(". OK para voltar ao automático."), { action: "guideOn" })
+            addService(group, txt("Endereço do guia"), txt("Conectado"), txt("Endereço XMLTV de ") + hostOf(storeRead("iptvGuide", "")) + txt(". OK para voltar ao automático."), { action: "guideOn", key: "iptvGuide" })
+            if toText(storeRead("iptvGuide2", "")) = "" then
+                addService(group, txt("Segundo guia"), txt("Adicionar"), txt("Completa a programação dos canais que faltam no primeiro."), { action: "guide" })
+            else
+                addService(group, txt("Segundo guia"), txt("Conectado"), txt("Endereço XMLTV de ") + hostOf(storeRead("iptvGuide2", "")) + txt(". OK para remover."), { action: "guideOn", key: "iptvGuide2" })
+            end if
         end if
     end if
 
-    group = listSection(root, "Torrents")
+    group = listSection(root, txt("Torrents"))
     debrid = debridAccount()
     for each service in debridServices()
         if debrid <> invalid and debrid.service = service then
@@ -118,7 +125,7 @@ sub build()
         if historyAccount(site) <> invalid then
             addService(group, historyName(site), txt("Conectado"), txt("O que você termina de ver neste perfil vai para o seu histórico. OK para desconectar."), { action: site + "On", site: site })
         else if site = "trakt" then
-            addService(group, "Trakt", txt("Conectar"), txt("Histórico do que você termina de ver e a sua lista “Quero ver” no Início. Pede as chaves da sua conta."), { action: site })
+            addService(group, "Trakt", txt("Conectar"), txt("Histórico do que você termina de ver e a sua lista “Quero ver” no Início. Pede uma chave gratuita da sua conta."), { action: site })
         else
             addService(group, "Simkl", txt("Conectar"), txt("Histórico do que você termina de ver neste perfil. Pede uma chave gratuita da sua conta."), { action: site })
         end if
@@ -150,18 +157,18 @@ end sub
 sub onSelected()
     m.picked = itemAtIndex(m.list, m.list.itemSelected).data
     action = m.picked.action
-    if m.entry <> invalid and m.entry.service = "jellyfin" and action = "jellyfin" then
+    if m.entry <> invalid and (action = "jellyfin" or action = "emby") and m.entry.service = action then
         askUser()
     else if m.asking = action then
         typeText(action)
     else if needsText(action) then
         ask(action)
-    else if historyName(action) <> "" or debridName(action) <> "" then
+    else if historyName(action) <> "" or debridName(action) <> "" or action = "plex" then
         askCode(action)
     else if action = "debridOn" then
         showDialog(debridName(m.picked.service), txt("A conta está conectada a esta TV."), [txt("Testar"), txt("Desconectar"), txt("Ver meus arquivos"), txt("Cancelar")], "onDebrid")
-    else if action = "jellyfinOn" then
-        showDialog("Jellyfin", txt("Este servidor está conectado a esta TV."), [txt("Testar"), txt("Desconectar"), txt("Cancelar")], "onJellyfin")
+    else if m.picked.server <> invalid then
+        showDialog(serverName(m.picked.server), txt("Este servidor está conectado a esta TV."), [txt("Testar"), txt("Desconectar"), txt("Cancelar")], "onServer")
     else if action = "iptvOn" then
         showDialog(txt("Remover a lista de ") + hostOf(m.picked.url) + "?", txt("Os canais dela saem da TV ao vivo."), [txt("Cancelar"), txt("Remover")], "onRemoveList")
     else if action = "tmdbOn" then
@@ -184,6 +191,9 @@ sub askCode(service as string, keys = "" as string)
     if historyName(service) <> "" then
         say(txt("Pedindo um código ao ") + historyName(service) + "…")
         m.startTask = startTask("historyStart", { site: service, keys: keys }, "onEntry")
+    else if service = "plex" then
+        say(txt("Pedindo um código ao ") + "Plex…")
+        m.startTask = startTask("serverStart", { kind: service }, "onEntry")
     else
         say(txt("Pedindo um código ao ") + debridName(service) + "…")
         m.startTask = startTask("debridStart", { service: service }, "onEntry")
@@ -230,11 +240,11 @@ sub onOrder()
         showDialog(txt("Adicionar este addon?"), txt("Enviado por ") + m.guest + ": " + addonNotice(m.addonUrl), [txt("Cancelar"), txt("Adicionar")], "onAddonAnswer")
     else if not jumpTo(order.service) then
         say(txt("Esse serviço já está conectado. Para trocar a conta, desconecte na TV."))
-    else if order.service = "jellyfin" and jellyfinAddress(order.text) <> "" then
-        ' A senha do Jellyfin será digitada para esse servidor: a pessoa confere qual é.
-        m.jellyfinUrl = jellyfinAddress(order.text)
+    else if (order.service = "jellyfin" or order.service = "emby") and serverAddress(order.text) <> "" then
+        ' A senha do servidor será digitada para esse servidor: a pessoa confere qual é.
+        m.offered = { action: order.service, text: serverAddress(order.text) }
         say(txt("Confirme o servidor na TV."))
-        showDialog(askTexts("jellyfin").title + "?", txt("Enviado por ") + m.guest + ": " + m.jellyfinUrl, [txt("Cancelar"), txt("Conectar")], "onJellyfinAnswer")
+        showDialog(askTexts(order.service).title + "?", txt("Enviado por ") + m.guest + ": " + m.offered.text, [txt("Cancelar"), txt("Conectar")], "onServerAnswer")
     else if needsText(order.service) or (historyName(order.service) <> "" and order.text <> "") then
         apply(order.service, order.text)
     else
@@ -242,10 +252,10 @@ sub onOrder()
     end if
 end sub
 
-sub onJellyfinAnswer()
+sub onServerAnswer()
     confirmed = m.top.getScene().dialog.buttonSelected = 1
     closeDialog()
-    if confirmed then apply("jellyfin", m.jellyfinUrl) else say(txt("O Jellyfin não foi conectado."))
+    if confirmed then apply(m.offered.action, m.offered.text) else say(txt("O servidor não foi conectado."))
 end sub
 
 sub onAddonAnswer()
@@ -267,12 +277,13 @@ end sub
 
 function askTexts(action as string) as object
     if action = "jellyfin" then return { title: txt("Conectar o Jellyfin"), lead: txt("Digite o endereço do servidor e confirme na TV."), label: txt("Endereço do servidor"), example: "192.168.0.10:8096" }
-    if action = "iptv" then return { title: txt("Adicionar TV ao vivo"), lead: txt("Cole o endereço da lista M3U. No Xtream, escreva o servidor, o usuário e a senha, separados por espaço. Depois confirme na TV."), label: txt("Lista ou servidor"), example: txt("http://servidor:8080 usuario senha") }
+    if action = "emby" then return { title: txt("Conectar o Emby"), lead: txt("Digite o endereço do servidor e confirme na TV."), label: txt("Endereço do servidor"), example: "192.168.0.10:8096" }
+    if action = "iptv" then return { title: txt("Adicionar TV ao vivo"), lead: txt("Cole o link da lista M3U ou preencha o servidor, o usuário e a senha do seu provedor. Depois confirme na TV."), label: txt("Link da lista M3U"), example: "https://…/lista.m3u" }
     if action = "tmdb" then return { title: txt("Conectar o TMDB"), lead: txt("Crie uma conta gratuita em themoviedb.org. A chave está em Configurações, API, como Chave da API."), label: txt("Chave da API"), example: txt("32 letras e números") }
     if action = "collections" then return { title: txt("Coleções de um arquivo"), lead: txt("Cole o endereço do arquivo JSON exportado pelo Nuvio e confirme na TV."), label: txt("Endereço do arquivo"), example: "https://…/colecoes.json" }
-    if action = "trakt" then return { title: txt("Conectar o Trakt"), lead: txt("Entre em trakt.tv, abra Settings, Your API Apps e New Application. Dê um nome, escreva urn:ietf:wg:oauth:2.0:oob em Redirect uri e salve. Cole aqui o Client ID e o Client Secret, nessa ordem, separados por espaço. Depois confirme na TV."), label: txt("Client ID e Client Secret"), example: txt("os dois, separados por espaço") }
+    if action = "trakt" then return { title: txt("Conectar o Trakt"), lead: txt("Entre em app.trakt.tv/settings/apps/api e crie um aplicativo com qualquer nome. Copie o Client ID dele e cole aqui. Depois confirme na TV."), label: "Client ID", example: txt("letras e números") }
     if action = "simkl" then return { title: txt("Conectar o Simkl"), lead: txt("Entre em simkl.com/settings/developer e crie um aplicativo com qualquer nome. Copie o Client ID dele e cole aqui. Depois confirme na TV."), label: "Client ID", example: txt("64 letras e números") }
-    if action = "guide" then return { title: txt("Endereço do guia"), lead: txt("Cole o endereço de um guia XMLTV e confirme na TV. Arquivos .gz não abrem na Roku."), label: txt("Endereço do guia"), example: "https://…/guia.xml" }
+    if action = "guide" then return { title: txt("Endereço do guia"), lead: txt("Cole o endereço de um guia XMLTV e confirme na TV. Arquivos .xml.gz também servem."), label: txt("Endereço do guia"), example: "https://…/guia.xml" }
     if action = "premiumize" then return { title: txt("Conectar o Premiumize"), lead: txt("A chave está em premiumize.me, na página Account, como API key."), label: txt("Chave (API key)"), example: txt("letras e números") }
     return { title: txt("Notas do MDBList"), lead: txt("Crie uma conta gratuita em mdblist.com. A chave está em Preferences, API Access."), label: txt("Chave (API Key)"), example: txt("letras e números") }
 end function
@@ -281,6 +292,7 @@ sub ask(action as string)
     endLogin()
     m.asking = action
     texts = askTexts(action)
+    texts.login = action = "iptv"
     if m.pair = invalid then
         m.pair = m.top.createChild("PairTask")
         m.pair.pin = m.phonePin.text
@@ -341,6 +353,57 @@ sub onOffered()
 end sub
 
 sub typeText(action as string)
+    if action = "iptv" then
+        showDialog(txt("Adicionar TV ao vivo"), txt("Escolha o que o seu provedor mandou."), [txt("Link da lista M3U"), txt("Servidor, usuário e senha"), txt("Cancelar")], "onWay")
+        return
+    end if
+    typeOne(action)
+end sub
+
+sub onWay()
+    chosen = m.top.getScene().dialog.buttonSelected
+    closeDialog()
+    if chosen = 0 then
+        soon("typeList")
+    else if chosen = 1 then
+        m.boxes = []
+        soon("typeBox")
+    end if
+end sub
+
+' Um diálogo só abre depois que o anterior terminou de fechar.
+sub soon(name as string)
+    m.nextDialog = m.top.createChild("Timer")
+    m.nextDialog.duration = 0.3
+    m.nextDialog.observeField("fire", name)
+    m.nextDialog.control = "start"
+end sub
+
+sub typeList()
+    if not m.closed then typeOne("iptv")
+end sub
+
+' Servidor, usuário e senha, um teclado para cada.
+sub typeBox()
+    if m.closed then return
+    names = [txt("Servidor"), txt("Usuário"), txt("Senha")]
+    helps = [txt("Como o provedor mandou, por exemplo http://servidor:8080."), txt("O que o provedor deu."), txt("A que o provedor deu.")]
+    at = m.boxes.count()
+    keyboard(names[at], helps[at] + txt(" O teclado do app Roku no celular também escreve aqui."), "onBox")
+end sub
+
+sub onBox()
+    text = typed()
+    if text = invalid then return
+    if text <> "" then m.boxes.push(text)
+    if m.boxes.count() < 3 then
+        soon("typeBox")
+    else
+        apply("iptv", loginText(m.boxes[0], m.boxes[1], m.boxes[2]))
+    end if
+end sub
+
+sub typeOne(action as string)
     texts = askTexts(action)
     keyboard(texts.title, texts.lead.Replace(txt(" e confirme na TV"), "").Replace(txt(" Depois confirme na TV."), "") + txt(" O teclado do app Roku no celular também escreve aqui."), "onTyped")
 end sub
@@ -374,10 +437,10 @@ sub apply(action as string, text as string)
     endAsk()
     if historyName(action) <> "" then
         askCode(action, text)
-    else if action = "jellyfin" then
+    else if action = "jellyfin" or action = "emby" then
         say(txt("Procurando o servidor…"))
         m.wanted = action
-        m.startTask = startTask("jellyfinStart", { address: text }, "onEntry")
+        m.startTask = startTask("serverStart", { kind: action, address: text }, "onEntry")
     else if action = "mdblist" then
         say(txt("Conferindo a chave…"))
         m.keyTask = startTask("mdblistKey", { key: text }, "onMdblist")
@@ -396,7 +459,11 @@ sub apply(action as string, text as string)
             say(txt("Esse endereço não parece um guia. Ele começa com http:// ou https://."))
             return
         end if
-        storeWrite("iptvGuide", text)
+        ' O segundo endereço entra ao lado do primeiro; com os dois ocupados, troca o segundo.
+        place = "iptvGuide"
+        first = toText(storeRead("iptvGuide", ""))
+        if first <> "" and first <> text then place = "iptvGuide2"
+        storeWrite(place, text)
         build()
         say(txt("Lendo o guia. Pode levar um minuto…"))
         m.guideTask = startTask("guideLoad", {}, "onGuide")
@@ -501,13 +568,14 @@ sub onEntry(event as object)
     ' A pessoa desistiu ou pediu outro serviço enquanto a resposta vinha.
     if m.wanted <> entry.service then return
     m.entry = entry
-    if entry.service = "jellyfin" and not entry.quick then
+    if entry.quick = false then
         askUser()
         return
     end if
     m.entryClock = CreateObject("roTimespan")
     name = debridName(entry.service)
     if name = "" then name = historyName(entry.service)
+    if name = "" then name = serverName(entry.service)
     m.loginTitle.text = txt("Entrar no ") + name
     m.loginLead.text = txt("Aponte a câmera do celular e aprove esta TV na sua conta.")
     m.loginPage.text = txt("Ou abra ") + entry.page.Replace("https://", "") + txt(" e digite o código acima.")
@@ -541,6 +609,7 @@ sub onPollTime()
     action = m.entry.service + "Poll"
     if debridName(m.entry.service) <> "" then action = "debridPoll"
     if historyName(m.entry.service) <> "" then action = "historyPoll"
+    if serverName(m.entry.service) <> "" then action = "serverPoll"
     m.pollTask = startTask(action, m.entry, "onPolled")
 end sub
 
@@ -564,7 +633,7 @@ sub onLogged(status as string)
         m.checkTask = startTask("debridCheck", {}, "onDebridState")
     else if status = "approved" then
         done = historyName(service) + txt(" conectado. O que você terminar de ver neste perfil vai para o seu histórico.")
-        if service = "jellyfin" then done = txt("Jellyfin conectado. Os títulos dele já aparecem no Início, em Explorar e nas fontes.")
+        if serverName(service) <> "" then done = serverName(service) + txt(" conectado. Os títulos dele já aparecem no Início, em Explorar e nas fontes.")
         say(done)
     else if status = "full" then
         say(txt("A memória do app na Roku está cheia. Remova um addon e tente de novo."))
@@ -588,13 +657,13 @@ sub endLogin()
     publish()
 end sub
 
-' ---- Usuário e senha do Jellyfin ----
+' ---- Usuário e senha do Jellyfin e do Emby ----
 
 sub askUser()
     m.poll.control = "stop"
     m.loginEntry = m.entry
-    say(txt("Falta o usuário e a senha do Jellyfin. Digite na TV."))
-    keyboard(txt("Usuário do Jellyfin"), txt("O mesmo que você usa no servidor ") + hostOf(m.entry.url) + " (" + m.entry.server + ").", "onUser")
+    say(txt("Falta o usuário e a senha do servidor. Digite na TV."))
+    keyboard(txt("Usuário do ") + serverName(m.entry.service), txt("O mesmo que você usa no servidor ") + hostOf(m.entry.url) + " (" + m.entry.server + ").", "onUser")
     watchKeyboard()
 end sub
 
@@ -651,7 +720,7 @@ sub onPassword()
     params = {}
     params.append(m.loginEntry)
     params.append({ user: m.user, password: password })
-    m.loginTask = startTask("jellyfinLogin", params, "onPassed")
+    m.loginTask = startTask("serverLogin", params, "onPassed")
 end sub
 
 sub onPassed(event as object)
@@ -661,16 +730,16 @@ end sub
 
 ' ---- Desligar ----
 
-sub onJellyfin()
+sub onServer()
     chosen = m.top.getScene().dialog.buttonSelected
     closeDialog()
     if chosen = 0 then
         say(txt("Falando com o servidor…"))
-        m.checkTask = startTask("jellyfinCheck", {}, "onJellyfinState")
+        m.checkTask = startTask("serverCheck", { kind: m.picked.server }, "onServerState")
     else if chosen = 1 then
-        m.leaveTask = startTask("jellyfinLeave", {}, "onLeft")
+        m.leaveTask = startTask("serverLeave", { kind: m.picked.server }, "onLeft")
         m.leaveTask.observeField("state", "onLeft")
-        say(txt("Jellyfin desconectado desta TV."))
+        say(serverName(m.picked.server) + txt(" desconectado desta TV."))
     end if
 end sub
 
@@ -678,7 +747,7 @@ sub onLeft()
     if not m.closed then build()
 end sub
 
-sub onJellyfinState(event as object)
+sub onServerState(event as object)
     if m.closed then return
     state = event.getData().state
     if state = "active" then
@@ -759,7 +828,17 @@ sub onCollectionsOff()
 end sub
 
 sub onGuideOff()
-    if forget("iptvGuide") then say(txt("O guia volta a vir do provedor ou da lista."))
+    key = m.picked.key
+    if not forget(key) then return
+    second = toText(storeRead("iptvGuide2", ""))
+    if key = "iptvGuide" and second <> "" then
+        storeWrite("iptvGuide", second)
+        storeDelete("iptvGuide2")
+        build()
+        say(txt("O segundo guia virou o primeiro."))
+    else
+        say(txt("Guia removido."))
+    end if
 end sub
 
 ' Depois do diálogo: apaga o que foi guardado, se a pessoa confirmou.

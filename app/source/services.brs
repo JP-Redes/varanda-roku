@@ -105,22 +105,48 @@ function magnetOf(torrent as object) as string
     return link
 end function
 
-' ---- Jellyfin ----
-' O servidor da pessoa entra no app como um addon a mais, com este endereço interno.
+' ---- Servidor da pessoa: Jellyfin, Emby ou Plex ----
+' Entra no app como um addon a mais, com um endereço interno: "jellyfin:", "emby:" ou "plex:".
 
-function jellyfinBase() as string
-    return "jellyfin:"
+function serverKinds() as object
+    return ["jellyfin", "emby", "plex"]
 end function
 
-' { url, token, user, name, server }; invalid sem conta.
-function jellyfinAccount() as dynamic
-    account = storeRead("jellyfin", invalid)
+function serverName(kind as string) as string
+    names = { jellyfin: "Jellyfin", emby: "Emby", plex: "Plex" }
+    return toText(names[kind])
+end function
+
+' O começo do código dos títulos que só existem no servidor. Sempre três letras.
+function serverMark(kind as string) as string
+    marks = { jellyfin: "jf:", emby: "eb:", plex: "px:" }
+    return toText(marks[kind])
+end function
+
+' { kind, url, token, user, name, server }; invalid sem conta.
+function serverAccount(kind as string) as dynamic
+    account = storeRead(kind, invalid)
     if not isMap(account) or toText(account.url) = "" or toText(account.token) = "" or toText(account.user) = "" then return invalid
+    account.kind = kind
     return account
 end function
 
+function serverAccounts() as object
+    list = []
+    for each kind in serverKinds()
+        if serverAccount(kind) <> invalid then list.push(serverAccount(kind))
+    end for
+    return list
+end function
+
+' A conta por trás de um endereço interno.
+function serverOf(base as string) as dynamic
+    if not isPersonal(base) then return invalid
+    return serverAccount(Left(base, Len(base) - 1))
+end function
+
 ' Aceita "192.168.0.10", "servidor.local:8096" ou o endereço completo. "" se não servir.
-function jellyfinAddress(raw as string) as string
+function serverAddress(raw as string) as string
     text = trimSlash(splitQuery(raw.Trim()).path.Split("#")[0])
     if text = "" then return ""
     if Instr(1, text, "://") = 0 then
@@ -180,9 +206,15 @@ function addIptv(raw as string) as string
     return "ok"
 end function
 
+' As três caixas do provedor no formato que addIptv lê; vazio se faltar alguma.
+function loginText(server as string, user as string, password as string) as string
+    if server.Trim() = "" or user.Trim() = "" or password.Trim() = "" then return ""
+    return server.Trim() + " " + user.Trim() + " " + password.Trim()
+end function
+
 ' O que o guia precisa saber de um canal.
 function guideChannel(channel as object) as object
-    return { url: channel.url, name: channel.name, guide: toText(channel.guide), addon: channel.addon }
+    return { url: channel.url, name: toText(channel.given, channel.name), guide: toText(channel.guide), addon: channel.addon }
 end function
 
 ' O endereço de uma lista pode trazer usuário e senha: o nome mostra só o servidor.
@@ -215,7 +247,7 @@ sub addSource(result as object, name as string, icon as string, list as object, 
 end sub
 
 function channelKey(channel as object) as string
-    return channel.name + "|" + channel.group
+    return toText(channel.given, channel.name) + "|" + channel.group
 end function
 
 ' Devolve true quando o canal passa a ser favorito.
@@ -319,7 +351,7 @@ function saveAppKeys(site as string, keys as dynamic) as boolean
     return storeWrite("appKeys", all)
 end function
 
-' O texto enviado traz o Client ID e, no Trakt, também o Client Secret, nessa ordem.
+' O texto enviado traz o Client ID. Um aplicativo antigo do Trakt tem também o Client Secret, depois dele.
 function readAppKeys(site as string, text as string) as dynamic
     found = []
     ' As duas chaves têm 64 letras e números: coladas sem espaço, ainda dá para separar.
@@ -328,11 +360,8 @@ function readAppKeys(site as string, text as string) as dynamic
     for each part in plain.Split(" ")
         if Len(part) >= 32 and Len(part) <= 128 then found.push(part)
     end for
-    if site = "trakt" then
-        if found.count() <> 2 then return invalid
-        return { id: found[0], secret: found[1] }
-    end if
     if found.count() = 0 then return invalid
+    if site = "trakt" and found.count() > 1 then return { id: found[0], secret: found[1] }
     return { id: found[0], secret: "" }
 end function
 
@@ -371,20 +400,56 @@ end function
 
 ' O que os sites entendem: IMDb nos dois; Kitsu e MyAnimeList só no Simkl. invalid quando não há como identificar.
 function historyEntry(site as string, meta as object, video as object, at as integer) as dynamic
-    id = toText(meta.id)
-    entry = { type: meta.type, season: toInt(video.season), episode: toInt(video.episode), at: at }
-    if CreateObject("roRegex", "^tt\d+$", "").IsMatch(id) then
-        entry.site = "imdb"
-        entry.id = id
-    else
-        parts = id.Split(":")
-        if site <> "simkl" or parts.count() < 2 or (parts[0] <> "kitsu" and parts[0] <> "mal") or toInt(parts[1]) <= 0 then return invalid
-        entry.site = parts[0]
-        entry.id = parts[1]
-    end if
+    who = titleCode(site, meta)
+    if who = invalid then return invalid
+    entry = { type: meta.type, season: toInt(video.season), episode: toInt(video.episode), at: at, site: who.site, id: who.id }
     if meta.type <> "movie" and entry.episode <= 0 then return invalid
     return entry
 end function
+
+' { site, id }: o código do título em um catálogo que o site conhece; invalid sem ele.
+function titleCode(site as string, meta as object) as dynamic
+    id = toText(meta.id)
+    if CreateObject("roRegex", "^tt\d+$", "").IsMatch(id) then return { site: "imdb", id: id }
+    parts = id.Split(":")
+    if site <> "simkl" or parts.count() < 2 or (parts[0] <> "kitsu" and parts[0] <> "mal") or toInt(parts[1]) <= 0 then return invalid
+    return { site: parts[0], id: parts[1] }
+end function
+
+' Os sites conectados neste perfil que aceitam uma nota para o título.
+function scoreSites(meta as object) as object
+    list = []
+    for each site in historySites()
+        if historyAccount(site) <> invalid and titleCode(site, meta) <> invalid and (meta.type = "movie" or meta.type = "series") then list.push(site)
+    end for
+    return list
+end function
+
+' O aviso de "assistindo agora". stage: "start", "pause" ou "done", que é o visto até o fim. invalid sem ninguém para avisar.
+function watchingNotice(stage as string, meta as object, video as object, position as integer, duration as integer) as dynamic
+    if duration <= 0 then return invalid
+    useful = false
+    for each site in historySites()
+        if historyAccount(site) <> invalid and historyEntry(site, meta, video, 0) <> invalid then useful = true
+    end for
+    if not useful then return invalid
+    progress = Int(position * 100.0 / duration)
+    if progress > 100 then progress = 100
+    return { stage: stage, slot: ownSlot(), meta: { id: meta.id, type: meta.type }, video: { id: video.id, season: toInt(video.season), episode: toInt(video.episode) }, progress: progress }
+end function
+
+' O filme ou o episódio acabou, no player ou porque a pessoa disse. following: o próximo episódio, ou invalid.
+sub finishTitle(meta as object, video as object, following as dynamic, position as integer, duration as integer)
+    episode = episodeCode(video) <> ""
+    if episode then markWatched(meta.id, video)
+    dropProgress(meta.id)
+    if episode and not hasPrefix(meta.id, "cloud:") then noteUpNext(meta, following)
+    ' A conta precisa da posição final e do registro de visto.
+    if duration > 0 then queueProgress({ meta: compactMeta(meta), video: compactVideo(video), position: position, duration: duration })
+    enqueue("w:" + meta.id + ":" + video.id, { kind: "watched", meta: compactMeta(meta), video: compactVideo(video) })
+    if queueHistory(meta, video) then m.global.historyRequest = true
+    m.global.syncRequest = "push"
+end sub
 
 ' Devolve true quando há algo a enviar.
 function queueHistory(meta as object, video as object) as boolean
@@ -432,7 +497,7 @@ function deskOrder(form as object) as dynamic
     service = toText(form.service)
     text = toText(form.text).Trim()
     withText = service = "addon" or needsText(service)
-    if not withText and historyName(service) = "" and service <> "realdebrid" and service <> "torbox" then return invalid
+    if not withText and historyName(service) = "" and service <> "plex" and service <> "realdebrid" and service <> "torbox" then return invalid
     if Len(text) > 2000 or (withText and text = "") then return invalid
     return { service: service, text: text }
 end function
@@ -441,14 +506,16 @@ end function
 function needsText(action as string) as boolean
     ' No Simkl e no Trakt, só até a TV ter as chaves da pessoa.
     if historyName(action) <> "" then return appKeys(action) = invalid
-    return action = "jellyfin" or action = "iptv" or action = "mdblist" or action = "premiumize" or action = "guide" or action = "tmdb" or action = "collections"
+    return action = "jellyfin" or action = "emby" or action = "iptv" or action = "mdblist" or action = "premiumize" or action = "guide" or action = "tmdb" or action = "collections"
 end function
 
 ' O que o app mostra: o último aviso da tela, o que está ligado e o código à espera de aprovação.
 function deskBoard(note as string, entry as dynamic) as string
     parts = ["note=" + note.EncodeUriComponent()]
     on = []
-    if jellyfinAccount() <> invalid then on.push("jellyfin")
+    for each account in serverAccounts()
+        on.push(account.kind)
+    end for
     if iptvLists().count() > 0 then on.push("iptv")
     if toText(storeRead("iptvGuide", "")) <> "" then on.push("guide")
     for each site in historySites()

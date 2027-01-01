@@ -61,7 +61,7 @@ sub paint()
     m.back.blendColor = corPainel()
     m.name.color = corClara()
     if focused then
-        m.back.blendColor = corClara()
+        m.back.blendColor = corFoco()
         m.name.color = corTinta()
     end if
 end sub

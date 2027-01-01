@@ -81,7 +81,7 @@ sub showItems()
             m.shown.push(item)
             badge = item.size
             if item.files <> invalid and item.files.count() > 1 then badge = item.files.count().toStr() + txt(" vídeos") + "     " + badge
-            root.appendChild(listNode(plainText(item.name), "", { badge: badge }))
+            root.appendChild(listNode(plainText(item.name), "", { badge: badge, icon: glyph("filme") }))
         end if
     end for
     m.list.content = root
@@ -185,7 +185,7 @@ sub showFiles()
         seen = isWatched(marks, video)
         if seen then badge = txt("Visto")
         if progress <> invalid and progress.video.id = video.id then badge = txt("Continuar")
-        root.appendChild(listNode(plainText(file.name), "", { badge: badge, dim: seen }))
+        root.appendChild(listNode(plainText(file.name), "", { badge: badge, icon: glyph("player"), dim: seen }))
     end for
     focused = m.list.itemFocused
     same = m.list.content.getChildCount() = root.getChildCount() and m.level = m.item.id

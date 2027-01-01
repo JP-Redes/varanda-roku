@@ -123,6 +123,13 @@ def nine(name, radius, size=64, stroke=0, corners=False, pad=0):
     image.save(OUT / name)
 
 
+def cut(name, width, height, radius):
+    """Máscara que corta os cantos de uma capa: a parte branca é a que aparece."""
+    mask = Image.new("L", (width * S, height * S), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, width * S - 1, height * S - 1), radius * S, fill=255)
+    solid(mask.resize((width, height), Image.LANCZOS)).save(OUT / name)
+
+
 def veil(name, width, height, alpha):
     image = Image.new("RGBA", (width, height))
     for y in range(height):
@@ -177,6 +184,17 @@ def skip(forward):
     return paint
 
 
+
+def gear(line, box, shape, text, d, k):
+    points = []
+    for tooth in range(8):
+        for turn, r in ((-13, 14.5), (-9, 20), (9, 20), (13, 14.5)):
+            a = math.radians(tooth * 45 + turn)
+            points.append((24 + r * math.sin(a), 24 - r * math.cos(a)))
+    shape(points, 2)
+    d.ellipse((17 * k, 17 * k, 31 * k, 31 * k), fill=0)
+
+
 ICONS = {
     "play": lambda line, box, shape, text, d, k: shape([(15, 9), (15, 39), (39, 24)]),
     "pausa": lambda line, box, shape, text, d, k: (box(12, 8, 20, 40), box(28, 8, 36, 40)),
@@ -192,6 +210,12 @@ ICONS = {
     "mais": lambda line, box, shape, text, d, k: (line([(24, 9), (24, 39)]), line([(9, 24), (39, 24)])),
     "filmes": lambda line, box, shape, text, d, k: (box(5, 8, 43, 40, 4, 4), line([(14, 10), (14, 38)]), line([(34, 10), (34, 38)]), line([(7, 24), (14, 24)]), line([(34, 24), (41, 24)])),
     "biblioteca": lambda line, box, shape, text, d, k: line([(12, 7), (36, 7), (36, 41), (24, 31), (12, 41), (12, 7)]),
+    "salvo": lambda line, box, shape, text, d, k: shape([(12, 7), (36, 7), (36, 41), (24, 31), (12, 41)], 4),
+    "aleatorio": lambda line, box, shape, text, d, k: (line([(6, 14), (13, 14), (30, 34), (41, 34)]), line([(6, 34), (13, 34), (18, 28)]), line([(25, 20), (30, 14), (41, 14)]), line([(35, 8), (41, 14), (35, 20)]), line([(35, 28), (41, 34), (35, 40)])),
+    "comentarios": lambda line, box, shape, text, d, k: (line([(9, 8), (39, 8), (42, 11), (42, 30), (39, 33), (23, 33), (14, 41), (14, 33), (9, 33), (6, 30), (6, 11), (9, 8)]), line([(15, 17), (33, 17)], 3), line([(15, 25), (27, 25)], 3)),
+    "tirar": lambda line, box, shape, text, d, k: (d.ellipse((5 * k, 5 * k, 43 * k, 43 * k), outline=255, width=4 * k), line([(17, 17), (31, 31)]), line([(31, 17), (17, 31)])),
+    "repetir": lambda line, box, shape, text, d, k: (line([(24 + 16 * math.sin(math.radians(a)), 25 - 16 * math.cos(math.radians(a))) for a in range(30, 331, 6)]), line([(33, 3), (33, 12), (42, 12)])),
+    "ajustes": gear,
     "estrela": lambda line, box, shape, text, d, k: shape([(24 + r * math.sin(math.radians(a)), 25 - r * math.cos(math.radians(a))) for a, r in ((i * 36, 20 if i % 2 == 0 else 9) for i in range(10))], 2),
 }
 
@@ -220,13 +244,16 @@ notice("aviso_erro.png", True)
 
 nine("cartao.9.png", 12)
 nine("anel.9.png", 17, stroke=5)
-nine("cantos.9.png", 12, corners=True)
-nine("pilula.9.png", 29, size=60)
 nine("quadro.9.png", 20)
 nine("quadro_anel.9.png", 25, stroke=5)
 nine("quadro_cantos.9.png", 20, corners=True)
 nine("barra.9.png", 4, size=12)
 nine("etiqueta.9.png", 8, size=24)
+cut("corte_capa.png", 272, 384, 12)
+# Ícones de serviços e addons: todos com a mesma forma.
+cut("corte_icone.png", 96, 96, 21)
+cut("corte_larga.png", 520, 292, 12)
+cut("corte_quadrada.png", 384, 384, 12)
 
 
 def shade(u, v):
@@ -239,6 +266,7 @@ def shade(u, v):
 
 veil("shade.png", 320, 180, shade)
 veil("shade_player.png", 16, 180, lambda u, v: 0.75 * smooth(1 - v / 0.28) + 0.92 * smooth((v - 0.5) / 0.4))
+veil("topo.png", 4, 128, lambda u, v: 0.88 * smooth(1 - v))
 veil("sombra.png", 4, 128, lambda u, v: 0.94 * smooth(v * 1.25))
 
 

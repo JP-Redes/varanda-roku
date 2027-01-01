@@ -39,10 +39,10 @@ sub build()
     if m.code.visible then m.about.width = 1080
     if party = invalid then
         if signedIn() then
-            root.appendChild(listNode(txt("Entrar com um código"), txt("Quem criou a sala tem um código de seis letras e números."), { data: { action: "join" } }))
-            root.appendChild(listNode(txt("Como criar uma sala"), txt("Abra um filme ou episódio e use o botão Assistir junto, no player."), { dim: true, data: { action: "how" } }))
+            root.appendChild(listNode(txt("Entrar com um código"), txt("Quem criou a sala tem um código de seis letras e números."), { icon: glyph("entrar"), data: { action: "join" } }))
+            root.appendChild(listNode(txt("Como criar uma sala"), txt("Abra um filme ou episódio e use o botão Assistir junto, no player."), { dim: true, icon: glyph("pergunta"), data: { action: "how" } }))
         else
-            root.appendChild(listNode(txt("Entrar com a conta Nuvio"), txt("As salas são do Nuvio e pedem a sua conta."), { data: { action: "login" } }))
+            root.appendChild(listNode(txt("Entrar com a conta Nuvio"), txt("As salas são do Nuvio e pedem a sua conta."), { icon: glyph("perfil"), data: { action: "login" } }))
         end if
         if m.about.text = "" then m.about.text = txt("Cada um vê na própria TV, no mesmo ponto. Vale também para quem usa o app do Nuvio.")
     else
@@ -51,18 +51,18 @@ sub build()
         if title <> invalid then
             name = title.meta.name
             if episodeCode(title.video) <> "" then name = name + "  " + episodeCode(title.video)
-            root.appendChild(listNode(txt("Abrir ") + name, txt("Escolha a sua fonte. O vídeo vai para o ponto em que a sala está."), { badge: peopleText(party), data: { action: "open" } }))
+            root.appendChild(listNode(txt("Abrir ") + name, txt("Escolha a sua fonte. O vídeo vai para o ponto em que a sala está."), { badge: peopleText(party), icon: glyph("player"), data: { action: "open" } }))
         end if
         for each member in party.members
             badge = ""
             if member.id = party.host then badge = txt("Criou a sala")
             if member.id = party.member then badge = txt("Você")
-            root.appendChild(listNode(member.name, "", { badge: badge, dim: true, data: { action: "" } }))
+            root.appendChild(listNode(member.name, "", { badge: badge, dim: true, icon: glyph("perfil"), data: { action: "" } }))
         end for
         if isPartyHost(party) then
-            root.appendChild(listNode(txt("Encerrar a sala"), txt("Termina para todos."), { data: { action: "leave" } }))
+            root.appendChild(listNode(txt("Encerrar a sala"), txt("Termina para todos."), { icon: glyph("sair"), data: { action: "leave" } }))
         else
-            root.appendChild(listNode(txt("Sair da sala"), txt("Os outros continuam."), { data: { action: "leave" } }))
+            root.appendChild(listNode(txt("Sair da sala"), txt("Os outros continuam."), { icon: glyph("sair"), data: { action: "leave" } }))
         end if
         if m.about.text = "" then m.about.text = txt("Passe o código para quem vai assistir com você.")
     end if

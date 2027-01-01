@@ -18,9 +18,13 @@
         <Group id="body">
             <Poster id="back" uri="pkg:/images/cartao.9.png" blendColor="0x212328FF" />
             <Poster id="glow" uri="pkg:/images/cartao.9.png" blendColor="0xFFFFFFFF" opacity="0" />
-            <Poster id="iconBack" uri="pkg:/images/cartao.9.png" blendColor="0x15171CFF" visible="false" />
-            <Poster id="icon" loadDisplayMode="scaleToFit" visible="false" />
-            <Label id="letter" color="0xFFFFFFFF" horizAlign="center" vertAlign="center" visible="false" />
+            <!-- Serviços e addons: a mesma forma para todos, seja o logo quadrado, redondo ou sem fundo. O recorte da Roku vale
+                 só para imagens: um Rectangle aqui sairia inteiro. -->
+            <MaskGroup id="cut" maskUri="pkg:/images/corte_icone.png" visible="false">
+                <Poster id="iconBack" uri="pkg:/images/corte_icone.png" />
+                <Poster id="icon" loadDisplayMode="scaleToFit" />
+                <Label id="letter" color="0xFFFFFFFF" horizAlign="center" vertAlign="center" visible="false" />
+            </MaskGroup>
             <Label id="title" translation="[36,0]" width="0" color="0xFFFFFFFF"  />
             <Label id="detail" translation="[36,66]" width="0" color="0xFFFFFFB3" wrap="true" lineSpacing="3" />
             <Label id="mark" translation="[36,0]" width="120" color="0xFFFFFFFF" />
